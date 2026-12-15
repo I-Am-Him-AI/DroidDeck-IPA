@@ -19,7 +19,7 @@ struct SessionOverlayView: View {
                 Text(game.title)
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
-                Text(session.mode == .remotePlay ? "PC → iPhone · Steam Link" : "Session overlay")
+                Text("PC → iPhone · Steam Link")
                     .foregroundStyle(DeckTheme.steam)
                 if let launch = session.launchMessage {
                     Text(launch)
@@ -27,16 +27,12 @@ struct SessionOverlayView: View {
                         .multilineTextAlignment(.center)
                         .foregroundStyle(DeckTheme.muted)
                         .padding(.horizontal, 24)
-                } else if let report = session.lastRuntimeReport {
-                    Text(report.message)
+                } else {
+                    Text("Game runs on your PC. Touch pads / virtual buttons appear inside Steam Link when no controller is connected.")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(DeckTheme.muted)
-                        .padding(.horizontal, 24)
-                } else {
-                    Text("Game runs on your PC. Steam Link is the screen on this phone.")
-                        .font(.footnote)
                         .foregroundStyle(DeckTheme.muted.opacity(0.9))
+                        .padding(.horizontal, 24)
                 }
                 Spacer()
             }
@@ -79,21 +75,18 @@ struct SessionOverlayView: View {
 
     private var sessionMenu: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Session")
+            Text("Controls")
                 .font(.headline)
                 .foregroundStyle(.white)
 
-            labeledSlider
-            Toggle("Touch controls", isOn: $session.touchControlsEnabled)
-                .tint(DeckTheme.steam)
-                .foregroundStyle(.white)
+            Text("No controller needed. In Steam Link: Settings → On-screen controls (or the gamepad icon while streaming). That draws touch sticks/buttons over the video — Steam Deck–style input on the phone.")
+                .font(.footnote)
+                .foregroundStyle(DeckTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
-            Picker("Performance", selection: $session.performancePreset) {
-                Text("Cool").tag("Cool")
-                Text("Balanced").tag("Balanced")
-                Text("Max").tag("Max")
-            }
-            .pickerStyle(.segmented)
+            tip("Bluetooth controller also works if you pair one")
+            tip("Steam Overlay on the PC still works from the stream (guide button / Steam Link menu)")
+            tip("Quality / FPS: set inside Steam Link, not here")
 
             Button {
                 session.launchSteamLink(for: game)
@@ -122,25 +115,14 @@ struct SessionOverlayView: View {
         .padding(16)
     }
 
-    private var labeledSlider: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Frame target")
-                    .foregroundStyle(.white)
-                Spacer()
-                Text("\(session.fpsTarget) FPS")
-                    .foregroundStyle(DeckTheme.steam)
-                    .fontWeight(.semibold)
-            }
-            Slider(
-                value: Binding(
-                    get: { Double(session.fpsTarget) },
-                    set: { session.fpsTarget = Int($0) }
-                ),
-                in: 30...120,
-                step: 15
-            )
-            .tint(DeckTheme.steam)
+    private func tip(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "checkmark.circle")
+                .foregroundStyle(DeckTheme.success)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.9))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

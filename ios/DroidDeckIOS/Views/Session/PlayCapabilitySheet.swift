@@ -25,6 +25,7 @@ struct PlayCapabilitySheet: View {
                         tip("PC: Steam open, game installed, Remote Play enabled")
                         tip("iPhone: free Steam Link app installed")
                         tip("Same Wi‑Fi (or Steam Remote Play Anywhere)")
+                        tip("No controller: use Steam Link on-screen controls while streaming")
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -73,9 +73,9 @@ struct OnboardingFlowView: View {
                 .foregroundStyle(DeckTheme.steam)
             Text("After your phone is rooted/jailbroken, this app is the funnel: install the IPA → sign in → sync games → download → play.")
                 .foregroundStyle(DeckTheme.muted)
-            bullet("Jailbreak / TrollStore privileged device required for on-device experiments")
-            bullet("Steam login + Web API library sync")
-            bullet("Play via Steam Link now; on-device Proton is the next runtime milestone")
+            bullet("Rooted / jailbroken iPhone required for local on-device play")
+            bullet("Steam login + library sync, then download games onto the phone")
+            bullet("Play locally on device (stub runtime now; FEX/Proton packs next)")
         }
     }
 

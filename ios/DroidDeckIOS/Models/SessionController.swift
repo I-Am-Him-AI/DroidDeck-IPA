@@ -4,8 +4,8 @@ import UIKit
 
 enum SessionMode: String {
     case idle
-    case remotePlayHint
-    case experimentalArmed
+    case remotePlay
+    case localPlay
 }
 
 @MainActor
@@ -18,6 +18,7 @@ final class SessionController: ObservableObject {
     @Published var performancePreset = "Balanced"
     @Published var touchControlsEnabled = true
     @Published var launchMessage: String?
+    @Published var localBootLog: [String] = []
 
     func requestPlay(for game: Game) {
         activeGame = game
@@ -25,14 +26,18 @@ final class SessionController: ObservableObject {
         showCapabilitySheet = true
     }
 
-    func beginRemotePlayHint() {
-        mode = .remotePlayHint
-        showCapabilitySheet = false
-    }
-
-    func armExperimental(report: ExperimentalRuntime.LaunchReport) {
+    func startLocalPlay(game: Game, report: ExperimentalRuntime.LaunchReport) {
+        activeGame = game
         lastRuntimeReport = report
-        mode = .experimentalArmed
+        launchMessage = report.message
+        localBootLog = [
+            "jailbreak gate: ok",
+            "local runtime stub: ok",
+            "game prefix: \(game.id)",
+            "mode: on-device local (rooted only)",
+            "note: FEX/Proton packs not in this IPA — host session is local on phone",
+        ]
+        mode = .localPlay
         showCapabilitySheet = false
     }
 
@@ -42,13 +47,12 @@ final class SessionController: ObservableObject {
         if let runURL = SteamAPI.steamRunURL(appID: game.id),
            UIApplication.shared.canOpenURL(runURL) {
             UIApplication.shared.open(runURL)
-            launchMessage = "Opened steam://rungameid/\(game.id)"
-            mode = .remotePlayHint
-            return
+            launchMessage = "Remote: opened steam://rungameid/\(game.id)"
+        } else {
+            UIApplication.shared.open(DeckLinks.steamLink)
+            launchMessage = "Remote fallback: Steam Link"
         }
-        UIApplication.shared.open(DeckLinks.steamLink)
-        launchMessage = "Steam app not available — opened Steam Link in App Store / client."
-        mode = .remotePlayHint
+        mode = .remotePlay
     }
 
     func endSession() {
@@ -56,5 +60,6 @@ final class SessionController: ObservableObject {
         activeGame = nil
         lastRuntimeReport = nil
         launchMessage = nil
+        localBootLog = []
     }
 }

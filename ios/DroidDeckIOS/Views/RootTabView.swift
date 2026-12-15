@@ -21,8 +21,11 @@ struct RootTabView: View {
                     .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }
             }
 
-            if session.mode == .remotePlayHint || session.mode == .experimentalArmed,
-               let game = session.activeGame {
+            if session.mode == .localPlay, let game = session.activeGame {
+                LocalPlayView(game: game)
+                    .transition(.opacity)
+                    .zIndex(2)
+            } else if session.mode == .remotePlay, let game = session.activeGame {
                 SessionOverlayView(game: game)
                     .transition(.opacity)
                     .zIndex(2)

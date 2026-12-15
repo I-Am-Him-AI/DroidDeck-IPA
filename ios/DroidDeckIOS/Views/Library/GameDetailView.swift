@@ -5,6 +5,7 @@ struct GameDetailView: View {
     @EnvironmentObject private var session: SessionController
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
+    @EnvironmentObject private var runtime: LocalRuntimeStore
     let game: Game
 
     var body: some View {
@@ -80,9 +81,14 @@ struct GameDetailView: View {
                 .buttonStyle(.plain)
             } else {
                 Button {
-                    downloads.enqueue(game, jailbreakUnlocked: jailbreak.experimentalRuntimeUnlocked)
+                    Task {
+                        if !runtime.bootstrapped {
+                            await runtime.bootstrap(jailbreak: jailbreak)
+                        }
+                        downloads.enqueue(game, runtime: runtime, jailbreak: jailbreak)
+                    }
                 } label: {
-                    Label("Download", systemImage: "arrow.down.circle.fill")
+                    Label("Download locally", systemImage: "arrow.down.circle.fill")
                         .font(.headline.weight(.bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -93,8 +99,8 @@ struct GameDetailView: View {
             }
 
             Text(downloads.isInstalled(game.id)
-                 ? "Installed locally. Play opens Steam Link / jb experimental path."
-                 : "Download prepares this title in DroidDeck (metadata + install record). Full Steam depot/Proton payloads need the future on-device runtime.")
+                 ? "Installed on this iPhone. Play locally requires jailbreak/root."
+                 : "Download writes a local on-device game prefix. Rooted/jailbreak only for local play.")
                 .font(.footnote)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +153,7 @@ struct GameDetailView: View {
             Text("Play paths")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("1) Steam Link / Remote Play from a PC, Deck, or Android DroidDeck host — works today.\n2) Jailbreak on-device Proton — armed only after runtime milestones land.")
+            Text("1) Play locally on this iPhone — jailbreak/rooted only (local host + stub runtime in this IPA; FEX/Proton packs next).\n2) Optional remote: Steam Link.")
                 .font(.subheadline)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)

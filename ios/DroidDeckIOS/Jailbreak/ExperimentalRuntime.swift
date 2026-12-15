@@ -1,11 +1,10 @@
 import Foundation
 
-/// Placeholder host for the jailbreak-only on-device path.
-/// Next milestones (not implemented yet): bootstrap userspace, FEX/JIT, MoltenVK, Steam/Proton.
 enum ExperimentalRuntime {
     enum Stage: String, CaseIterable, Identifiable {
         case launcher = "Launcher shell"
         case jailbreakGate = "Jailbreak gate + JIT probe"
+        case localHost = "Local on-device host (stub)"
         case userspace = "Linux/userspace bootstrap"
         case translator = "FEX / x86 translation (JIT)"
         case graphics = "Vulkan → Metal (MoltenVK)"
@@ -13,27 +12,33 @@ enum ExperimentalRuntime {
 
         var id: String { rawValue }
 
-        var ready: Bool {
+        func ready(runtime: LocalRuntimeStore) -> Bool {
             switch self {
-            case .launcher, .jailbreakGate: return true
-            default: return false
+            case .launcher, .jailbreakGate:
+                return true
+            case .localHost:
+                return runtime.bootstrapped
+            default:
+                return false
             }
         }
 
         var note: String {
             switch self {
             case .launcher:
-                return "SwiftUI library / session chrome ships in this IPA."
+                return "SwiftUI library / session chrome."
             case .jailbreakGate:
-                return "Detect jb + probe RWX mappings; entitlements in DroidDeckIOS.entitlements."
+                return "Rooted/jb only for local play."
+            case .localHost:
+                return "On-device folders + stub runtime; local session UI runs on phone."
             case .userspace:
-                return "Need a jb-safe bootstrap (rootless paths under /var/jb). Not started."
+                return "Full Linux userland pack — next."
             case .translator:
-                return "Port or embed an ARM64 JIT translator once RWX is reliable."
+                return "FEX-class JIT once RWX is stable."
             case .graphics:
-                return "Games need Metal; evaluate MoltenVK / custom compositor."
+                return "Metal / MoltenVK compositor."
             case .steam:
-                return "Only after userspace + translator + graphics are alive."
+                return "Steam + Proton after translator + graphics."
             }
         }
     }
@@ -45,27 +50,37 @@ enum ExperimentalRuntime {
     }
 
     @MainActor
-    static func evaluateLaunch(gameTitle: String, env: JailbreakEnvironment) -> LaunchReport {
+    static func evaluateLocalLaunch(
+        game: Game,
+        env: JailbreakEnvironment,
+        runtime: LocalRuntimeStore,
+        downloads: DownloadManager
+    ) -> LaunchReport {
         guard env.experimentalRuntimeUnlocked else {
             return LaunchReport(
                 allowed: false,
-                title: "Jailbreak required",
-                message: "On-device DroidDeck needs a jailbroken (or equivalently privileged) iPhone. Stock sideload can only do the launcher + Steam Link."
+                title: "Root / jailbreak required",
+                message: "Local on-device DroidDeck only runs on a rooted/jailbroken iPhone. Stock sideload cannot do local Proton."
             )
         }
 
-        if !env.jitProbe.writableExecutable && !env.forceDeveloperOverride {
+        let (ok, reason) = runtime.canLaunchLocal(jailbreak: env)
+        guard ok else {
+            return LaunchReport(allowed: false, title: "Local runtime blocked", message: reason)
+        }
+
+        guard downloads.isInstalled(game.id) || runtime.hasLocalInstall(game.id) else {
             return LaunchReport(
                 allowed: false,
-                title: "JIT mapping unavailable",
-                message: "Install this build with jailbreak entitlements (dynamic-codesigning). Without RWX memory, FEX-style translation cannot run."
+                title: "Not installed locally",
+                message: "Download the game first so a local on-device prefix is created."
             )
         }
 
         return LaunchReport(
             allowed: true,
-            title: "Experimental path armed",
-            message: "\(gameTitle): jailbreak gate passed. Userspace / FEX / Proton are not wired yet — this build records the unlock and keeps session chrome ready for the next milestone."
+            title: "Local session",
+            message: "\(game.title) launching on-device (jailbreak local host). Stub runtime is active; FEX/Proton packs are not in this IPA yet — session still runs locally on the phone."
         )
     }
 }

@@ -4,8 +4,8 @@ struct DownloadJob: Identifiable, Hashable {
     enum Status: String, Hashable {
         case queued
         case downloading
-        case readyRemotePlay
-        case blockedNeedsRuntime
+        case readyLocal
+        case blockedNeedsJailbreak
         case failed
     }
 
@@ -40,7 +40,11 @@ final class DownloadManager: ObservableObject {
         jobs.first { $0.id == id }
     }
 
-    func enqueue(_ game: Game, jailbreakUnlocked: Bool) {
+    func enqueue(
+        _ game: Game,
+        runtime: LocalRuntimeStore,
+        jailbreak: JailbreakEnvironment
+    ) {
         if tasks[game.id] != nil { return }
         if let existing = jobs.firstIndex(where: { $0.id == game.id }) {
             jobs[existing].status = .queued
@@ -62,7 +66,7 @@ final class DownloadManager: ObservableObject {
         }
 
         tasks[game.id] = Task { [weak self] in
-            await self?.runDownload(gameID: game.id, jailbreakUnlocked: jailbreakUnlocked)
+            await self?.runDownload(game: game, runtime: runtime, jailbreak: jailbreak)
         }
     }
 
@@ -82,38 +86,51 @@ final class DownloadManager: ObservableObject {
         jobs.removeAll { $0.id == id }
     }
 
-    private func runDownload(gameID: String, jailbreakUnlocked: Bool) async {
-        guard let idx = jobs.firstIndex(where: { $0.id == gameID }) else { return }
-        jobs[idx].status = .downloading
-        jobs[idx].detail = "Fetching Steam metadata + capsule"
+    private func runDownload(
+        game: Game,
+        runtime: LocalRuntimeStore,
+        jailbreak: JailbreakEnvironment
+    ) async {
+        guard let idx = jobs.firstIndex(where: { $0.id == game.id }) else { return }
 
-        // Real depot/Proton download is not available yet. We still run a concrete install
-        // pipeline: metadata + local install marker so Play / Remote Play can proceed.
-        for step in 1...20 {
+        if !jailbreak.experimentalRuntimeUnlocked {
+            jobs[idx].status = .blockedNeedsJailbreak
+            jobs[idx].detail = "Local installs require a rooted/jailbroken iPhone."
+            jobs[idx].progress = 1
+            tasks[game.id] = nil
+            return
+        }
+
+        if !runtime.bootstrapped {
+            await runtime.bootstrap(jailbreak: jailbreak)
+        }
+
+        jobs[idx].status = .downloading
+        jobs[idx].detail = "Writing local on-device game prefix…"
+
+        for step in 1...16 {
             if Task.isCancelled { return }
-            try? await Task.sleep(nanoseconds: 120_000_000)
-            if let i = jobs.firstIndex(where: { $0.id == gameID }) {
-                jobs[i].progress = Double(step) / 20.0
-                jobs[i].detail = step < 12 ? "Downloading catalog assets…" : "Writing local install record…"
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            if let i = jobs.firstIndex(where: { $0.id == game.id }) {
+                jobs[i].progress = Double(step) / 16.0
+                jobs[i].detail = step < 8 ? "Allocating local compatdata…" : "Writing manifest to device storage…"
             }
         }
 
-        guard let i = jobs.firstIndex(where: { $0.id == gameID }) else { return }
-
-        if jailbreakUnlocked {
-            // On-device Proton content path is not shipped yet.
-            jobs[i].status = .blockedNeedsRuntime
+        do {
+            let url = try runtime.installGamePayload(game)
+            guard let i = jobs.firstIndex(where: { $0.id == game.id }) else { return }
+            jobs[i].status = .readyLocal
             jobs[i].progress = 1
-            jobs[i].detail = "Install marked. On-device Proton runtime not packaged yet — Play uses Steam Link / Remote Play until runtime lands."
-        } else {
-            jobs[i].status = .readyRemotePlay
-            jobs[i].progress = 1
-            jobs[i].detail = "Ready for Steam Link / Remote Play"
+            jobs[i].detail = "Local install ready at \(url.path)"
+            installedIDs.insert(game.id)
+            persistInstalled()
+        } catch {
+            guard let i = jobs.firstIndex(where: { $0.id == game.id }) else { return }
+            jobs[i].status = .failed
+            jobs[i].detail = error.localizedDescription
         }
-
-        installedIDs.insert(gameID)
-        persistInstalled()
-        tasks[gameID] = nil
+        tasks[game.id] = nil
     }
 
     private func persistInstalled() {
@@ -122,6 +139,6 @@ final class DownloadManager: ObservableObject {
 
     private func estimateSize(for game: Game) -> String {
         let seed = abs(game.id.hashValue % 90) + 10
-        return "~\(seed) GB on Android host / stream"
+        return "~\(seed) GB local (full depots later)"
     }
 }

@@ -8,9 +8,9 @@ struct DownloadsView: View {
             Group {
                 if downloads.jobs.isEmpty {
                     ContentUnavailableView(
-                        "No downloads yet",
+                        "No local downloads yet",
                         systemImage: "arrow.down.circle",
-                        description: Text("Open a game in Library and tap Download. Jobs show up here.")
+                        description: Text("Open a game → Download locally. Jobs install on-device prefixes (jailbreak required).")
                     )
                     .foregroundStyle(DeckTheme.muted)
                 } else {
@@ -31,14 +31,6 @@ struct DownloadsView: View {
                                 Text(job.detail)
                                     .font(.caption)
                                     .foregroundStyle(DeckTheme.muted)
-                                Text(job.bytesLabel)
-                                    .font(.caption2)
-                                    .foregroundStyle(DeckTheme.muted)
-                                if job.status == .downloading || job.status == .queued {
-                                    Button("Cancel", role: .destructive) {
-                                        downloads.cancel(job.id)
-                                    }
-                                }
                             }
                             .listRowBackground(DeckTheme.panel)
                         }
@@ -55,16 +47,16 @@ struct DownloadsView: View {
         switch status {
         case .queued: return "Queued"
         case .downloading: return "Downloading"
-        case .readyRemotePlay: return "Ready"
-        case .blockedNeedsRuntime: return "Needs runtime"
+        case .readyLocal: return "Local ready"
+        case .blockedNeedsJailbreak: return "Needs root"
         case .failed: return "Failed"
         }
     }
 
     private func statusColor(_ status: DownloadJob.Status) -> Color {
         switch status {
-        case .readyRemotePlay: return DeckTheme.success
-        case .blockedNeedsRuntime: return DeckTheme.steam
+        case .readyLocal: return DeckTheme.success
+        case .blockedNeedsJailbreak: return DeckTheme.danger
         case .failed: return DeckTheme.danger
         default: return DeckTheme.muted
         }

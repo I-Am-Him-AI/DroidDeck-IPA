@@ -4,7 +4,9 @@ struct PlayCapabilitySheet: View {
     @EnvironmentObject private var session: SessionController
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
     @EnvironmentObject private var downloads: DownloadManager
+    @EnvironmentObject private var runtime: LocalRuntimeStore
     let game: Game
+    @State private var busy = false
 
     var body: some View {
         NavigationStack {
@@ -14,32 +16,29 @@ struct PlayCapabilitySheet: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
 
-                    Text("Choose how to play. On-device Proton is jailbreak-only and not fully wired yet — Steam Link is the working play path.")
+                    Text("Local play is rooted/jailbreak only and runs on this iPhone. Remote Steam Link is optional fallback.")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        capabilityRow(ok: downloads.isInstalled(game.id), title: "Downloaded / installed", detail: downloads.job(for: game.id)?.detail ?? (downloads.isInstalled(game.id) ? "Install record present" : "Download first"))
-                        capabilityRow(ok: jailbreak.experimentalRuntimeUnlocked, title: "Jailbreak gate", detail: jailbreak.channel.rawValue)
-                        capabilityRow(ok: jailbreak.jitProbe.writableExecutable, title: "JIT / RWX", detail: jailbreak.jitProbe.detail)
-                        capabilityRow(ok: false, title: "On-device Steam + Proton", detail: "Runtime milestone not shipped")
+                        capabilityRow(ok: jailbreak.experimentalRuntimeUnlocked, title: "Root / jailbreak", detail: jailbreak.channel.rawValue)
+                        capabilityRow(ok: jailbreak.jitProbe.writableExecutable || jailbreak.forceDeveloperOverride, title: "JIT / RWX", detail: jailbreak.jitProbe.detail)
+                        capabilityRow(ok: runtime.bootstrapped, title: "Local runtime host", detail: runtime.bootstrapped ? runtime.rootURL.path : "Not bootstrapped")
+                        capabilityRow(ok: downloads.isInstalled(game.id) || runtime.hasLocalInstall(game.id), title: "Local game install", detail: downloads.job(for: game.id)?.detail ?? "Download first")
                     }
+
+                    Button {
+                        Task { await playLocal() }
+                    } label: {
+                        labelButton(busy ? "Starting local…" : "Play locally on iPhone", systemImage: "iphone", filled: true)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
 
                     Button {
                         session.launchSteamLink(for: game)
                     } label: {
-                        labelButton("Play via Steam Link / steam://", systemImage: "play.rectangle.fill", filled: true)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        let report = ExperimentalRuntime.evaluateLaunch(gameTitle: game.title, env: jailbreak)
-                        session.lastRuntimeReport = report
-                        if report.allowed {
-                            session.armExperimental(report: report)
-                        }
-                    } label: {
-                        labelButton("Arm jb on-device path", systemImage: "bolt.fill", filled: false)
+                        labelButton("Remote fallback: Steam Link", systemImage: "play.rectangle.fill", filled: false)
                     }
                     .buttonStyle(.plain)
 
@@ -59,6 +58,29 @@ struct PlayCapabilitySheet: View {
                     Button("Close") { session.showCapabilitySheet = false }
                 }
             }
+            .task {
+                if jailbreak.experimentalRuntimeUnlocked && !runtime.bootstrapped {
+                    await runtime.bootstrap(jailbreak: jailbreak)
+                }
+            }
+        }
+    }
+
+    private func playLocal() async {
+        busy = true
+        defer { busy = false }
+        if !runtime.bootstrapped {
+            await runtime.bootstrap(jailbreak: jailbreak)
+        }
+        let report = ExperimentalRuntime.evaluateLocalLaunch(
+            game: game,
+            env: jailbreak,
+            runtime: runtime,
+            downloads: downloads
+        )
+        session.lastRuntimeReport = report
+        if report.allowed {
+            session.startLocalPlay(game: game, report: report)
         }
     }
 

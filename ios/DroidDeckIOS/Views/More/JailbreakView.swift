@@ -2,6 +2,7 @@ import SwiftUI
 
 struct JailbreakView: View {
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
+    @EnvironmentObject private var runtime: LocalRuntimeStore
 
     var body: some View {
         List {
@@ -11,14 +12,10 @@ struct JailbreakView: View {
                         .foregroundStyle(jailbreak.isJailbroken ? DeckTheme.success : DeckTheme.danger)
                         .fontWeight(.semibold)
                 }
-                LabeledContent("Channel") {
-                    Text(jailbreak.channel.rawValue)
-                }
+                LabeledContent("Channel") { Text(jailbreak.channel.rawValue) }
                 LabeledContent("JIT / RWX") {
                     Text(jailbreak.jitProbe.writableExecutable ? "Available" : "Unavailable")
-                        .foregroundStyle(
-                            jailbreak.jitProbe.writableExecutable ? DeckTheme.success : DeckTheme.danger
-                        )
+                        .foregroundStyle(jailbreak.jitProbe.writableExecutable ? DeckTheme.success : DeckTheme.danger)
                 }
                 Text(jailbreak.jitProbe.detail)
                     .font(.footnote)
@@ -27,17 +24,27 @@ struct JailbreakView: View {
                 Text("Environment")
             }
 
-            Section("Signals") {
-                ForEach(jailbreak.signals) { signal in
+            Section("Local runtime (on-device)") {
+                LabeledContent("Bootstrapped") {
+                    Text(runtime.bootstrapped ? "Yes" : "No")
+                }
+                Text(runtime.rootURL.path)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(DeckTheme.muted)
+                Button(runtime.isBusy ? "Working…" : "Install / refresh local runtime") {
+                    Task { await runtime.bootstrap(jailbreak: jailbreak) }
+                }
+                .disabled(runtime.isBusy || !jailbreak.experimentalRuntimeUnlocked)
+                if let error = runtime.lastError {
+                    Text(error).font(.footnote).foregroundStyle(DeckTheme.danger)
+                }
+                ForEach(runtime.components) { component in
                     HStack(alignment: .top) {
-                        Image(systemName: signal.present ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(signal.present ? DeckTheme.success : DeckTheme.muted)
+                        Image(systemName: component.installed ? "checkmark.circle.fill" : "circle.dotted")
+                            .foregroundStyle(component.installed ? DeckTheme.success : DeckTheme.muted)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(signal.title)
-                                .foregroundStyle(.white)
-                            Text(signal.detail)
-                                .font(.caption)
-                                .foregroundStyle(DeckTheme.muted)
+                            Text(component.title).foregroundStyle(.white)
+                            Text(component.detail).font(.caption).foregroundStyle(DeckTheme.muted)
                         }
                     }
                     .listRowBackground(DeckTheme.panel)
@@ -47,8 +54,8 @@ struct JailbreakView: View {
             Section("Roadmap") {
                 ForEach(ExperimentalRuntime.Stage.allCases) { stage in
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: stage.ready ? "checkmark.circle.fill" : "circle.dotted")
-                            .foregroundStyle(stage.ready ? DeckTheme.success : DeckTheme.muted)
+                        Image(systemName: stage.ready(runtime: runtime) ? "checkmark.circle.fill" : "circle.dotted")
+                            .foregroundStyle(stage.ready(runtime: runtime) ? DeckTheme.success : DeckTheme.muted)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stage.rawValue)
                                 .font(.subheadline.weight(.semibold))
@@ -63,16 +70,19 @@ struct JailbreakView: View {
             }
 
             Section {
-                Toggle("Developer override (Mac simulator / UI testing)", isOn: $jailbreak.forceDeveloperOverride)
-                Button("Re-scan device") {
-                    jailbreak.refresh()
-                }
+                Toggle("Developer override (UI testing)", isOn: $jailbreak.forceDeveloperOverride)
+                Button("Re-scan device") { jailbreak.refresh() }
             } footer: {
-                Text("Override only unlocks UI for development. Real FEX/Proton still needs a jailbroken device with working RWX entitlements. This app never installs a jailbreak.")
+                Text("Local play requires root/jailbreak. This app never installs a jailbreak. FEX/Proton game EXEs need future runtime packs.")
             }
         }
         .scrollContentBackground(.hidden)
         .background(DeckTheme.background.ignoresSafeArea())
         .navigationTitle("Jailbreak")
+        .task {
+            if jailbreak.experimentalRuntimeUnlocked {
+                await runtime.bootstrap(jailbreak: jailbreak)
+            }
+        }
     }
 }

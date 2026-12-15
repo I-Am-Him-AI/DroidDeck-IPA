@@ -21,16 +21,18 @@ GPL-3.0 community fork path for [DroidDeck](https://github.com/Droid-Deck/DroidD
 | Play via Steam Link / `steam://rungameid` | Yes |
 | On-device Steam + Proton like Android | **Not yet** (jb gate + JIT probe only) |
 
-## Build IPA (Mac)
+## Build IPA (you don’t need to own a Mac)
 
-```bash
-cd ios
-brew install xcodegen
-./generate-xcode.sh
-open DroidDeckIOS.xcodeproj
-```
+**Step-by-step:** [`ios/STEP_BY_STEP_NO_MAC.md`](ios/STEP_BY_STEP_NO_MAC.md)
 
-Sign with a **jailbreak-capable** toolchain so `DroidDeckIOS.entitlements` stick, then install. Point the in-app IPA URL at your release asset when you host one.
+Short version:
+
+1. Push this repo to **GitHub**
+2. Actions → **Build unsigned IPA** → Run workflow
+3. Download the **DroidDeck-ipa** artifact
+4. Install on a **jailbroken** iPhone with TrollStore (or your jb installer)
+
+Or rent/borrow a Mac and use Xcode (same doc, Path B).
 
 ## User flow in the app
 

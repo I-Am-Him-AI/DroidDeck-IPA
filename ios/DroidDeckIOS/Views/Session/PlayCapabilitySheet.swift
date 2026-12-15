@@ -17,21 +17,48 @@ struct PlayCapabilitySheet: View {
                             .font(.title2.weight(.bold))
                             .foregroundStyle(.white)
                         Spacer()
-                        Text(game.store.rawValue.uppercased())
-                            .font(.caption.weight(.bold))
+                        Text(game.store.badgeLabel.uppercased())
+                            .font(.caption2.weight(.bold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(storeColor.opacity(0.25)))
-                            .foregroundStyle(storeColor)
+                            .background(Capsule().fill(game.store.dotColor.opacity(0.25)))
+                            .foregroundStyle(game.store.dotColor)
                     }
 
                     Text(game.store.playBlurb)
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    primaryButtons
+                    Button { session.launchDefaultRemote(for: game) } label: {
+                        labelButton(primaryTitle, systemImage: primaryIcon, filled: true)
+                    }
+                    .buttonStyle(.plain)
 
-                    tipBox
+                    Button { session.launchSteamLink(for: game) } label: {
+                        labelButton("Steam Link", systemImage: "play.rectangle.fill", filled: false)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button { session.launchMoonlight(for: game) } label: {
+                        labelButton("Moonlight (PC desktop)", systemImage: "desktopcomputer", filled: false)
+                    }
+                    .buttonStyle(.plain)
+
+                    if game.store == .xbox {
+                        Button { session.launchXboxCloud(for: game) } label: {
+                            labelButton("Xbox Cloud Gaming", systemImage: "cloud.fill", filled: false)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        tip("No controller → on-screen controls in Steam Link / Moonlight / Xbox Cloud")
+                        tip("PC must be on (except Xbox Cloud)")
+                        tip("Same store list as Android DroidDeck left filter")
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
 
                     Button {
                         Task { await playLocal() }
@@ -60,63 +87,19 @@ struct PlayCapabilitySheet: View {
         }
     }
 
-    @ViewBuilder
-    private var primaryButtons: some View {
-        switch game.store {
-        case .steam:
-            Button { session.launchSteamLink(for: game) } label: {
-                labelButton("Play via Steam Link", systemImage: "play.rectangle.fill", filled: true)
-            }
-            .buttonStyle(.plain)
-            Button { session.launchMoonlight(for: game) } label: {
-                labelButton("Alt: Moonlight (PC desktop)", systemImage: "desktopcomputer", filled: false)
-            }
-            .buttonStyle(.plain)
-
-        case .xbox:
-            Button { session.launchXboxCloud(for: game) } label: {
-                labelButton("Play via Xbox Cloud Gaming", systemImage: "cloud.fill", filled: true)
-            }
-            .buttonStyle(.plain)
-            Button { session.launchMoonlight(for: game) } label: {
-                labelButton("Stream PC Game Pass (Moonlight)", systemImage: "desktopcomputer", filled: false)
-            }
-            .buttonStyle(.plain)
-            Button { session.launchSteamLink(for: game) } label: {
-                labelButton("Steam Link (non-Steam / desktop)", systemImage: "play.rectangle", filled: false)
-            }
-            .buttonStyle(.plain)
-
-        case .epic, .gog, .other:
-            Button { session.launchMoonlight(for: game) } label: {
-                labelButton("Play via Moonlight (PC)", systemImage: "desktopcomputer", filled: true)
-            }
-            .buttonStyle(.plain)
-            Button { session.launchSteamLink(for: game) } label: {
-                labelButton("Steam Link (add as non-Steam on PC)", systemImage: "play.rectangle.fill", filled: false)
-            }
-            .buttonStyle(.plain)
+    private var primaryTitle: String {
+        switch game.store.defaultRemote {
+        case .steamLink: return "Play via Steam Link"
+        case .moonlight: return "Play via Moonlight (PC)"
+        case .xboxCloud: return "Play via Xbox Cloud"
         }
     }
 
-    private var tipBox: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            tip("No controller: use on-screen controls in Steam Link / Moonlight / Xbox Cloud")
-            tip("PC must be on (except Xbox Cloud)")
-            tip("Same Wi‑Fi is best for Steam Link / Moonlight")
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
-    }
-
-    private var storeColor: Color {
-        switch game.store {
-        case .steam: return DeckTheme.steam
-        case .xbox: return DeckTheme.xbox
-        case .epic: return DeckTheme.epic
-        case .gog: return DeckTheme.gog
-        case .other: return DeckTheme.muted
+    private var primaryIcon: String {
+        switch game.store.defaultRemote {
+        case .steamLink: return "play.rectangle.fill"
+        case .moonlight: return "desktopcomputer"
+        case .xboxCloud: return "cloud.fill"
         }
     }
 
@@ -134,10 +117,7 @@ struct PlayCapabilitySheet: View {
             await runtime.bootstrap(jailbreak: jailbreak)
         }
         let report = ExperimentalRuntime.evaluateLocalLaunch(
-            game: game,
-            env: jailbreak,
-            runtime: runtime,
-            downloads: downloads
+            game: game, env: jailbreak, runtime: runtime, downloads: downloads
         )
         session.lastRuntimeReport = report
         if report.allowed {
@@ -155,7 +135,7 @@ struct PlayCapabilitySheet: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(filled ? storeColor : DeckTheme.panel)
+                .fill(filled ? game.store.dotColor : DeckTheme.panel)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)

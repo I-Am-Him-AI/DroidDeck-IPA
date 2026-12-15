@@ -17,27 +17,65 @@ struct Game: Identifiable, Hashable {
         Color(red: accentRed, green: accentGreen, blue: accentBlue)
     }
 
+    /// Same store list as Android DroidDeck’s left filter.
     enum Storefront: String, CaseIterable, Hashable, Identifiable {
         case steam = "Steam"
-        case gog = "GOG"
         case epic = "Epic"
+        case ea = "EA"
         case xbox = "Xbox"
-        case other = "Other"
+        case gog = "GOG"
+        case rockstar = "Rockstar"
+        case itch = "Itch.io"
+        case ubisoft = "Ubisoft"
+        case amazon = "Amazon"
+        case battleNet = "Battle.net"
+        case gameJolt = "Game Jolt"
+        case custom = "Custom games"
 
         var id: String { rawValue }
+
+        var badgeLabel: String {
+            switch self {
+            case .epic: return "Epic Games"
+            case .custom: return "Custom"
+            default: return rawValue
+            }
+        }
+
+        var dotColor: Color {
+            switch self {
+            case .steam: return Color(red: 0.10, green: 0.62, blue: 1.0)
+            case .epic: return Color(red: 0.85, green: 0.85, blue: 0.88)
+            case .ea: return Color(red: 0.90, green: 0.15, blue: 0.18)
+            case .xbox: return Color(red: 0.10, green: 0.72, blue: 0.25)
+            case .gog: return Color(red: 0.55, green: 0.25, blue: 0.75)
+            case .rockstar: return Color(red: 0.95, green: 0.45, blue: 0.10)
+            case .itch: return Color(red: 0.90, green: 0.25, blue: 0.40)
+            case .ubisoft: return Color(red: 0.92, green: 0.92, blue: 0.95)
+            case .amazon: return Color(red: 0.55, green: 0.35, blue: 0.15)
+            case .battleNet: return Color(red: 0.05, green: 0.45, blue: 0.90)
+            case .gameJolt: return Color(red: 0.55, green: 0.85, blue: 0.25)
+            case .custom: return Color(red: 0.55, green: 0.58, blue: 0.62)
+            }
+        }
 
         var playBlurb: String {
             switch self {
             case .steam:
-                return "Streams with Steam Link. PC needs Steam + Remote Play. On-screen controls in Steam Link if you have no controller."
+                return "Steam Link to your PC. On-screen controls in Steam Link if you have no controller."
             case .xbox:
-                return "Xbox Cloud Gaming in the browser, or stream a PC Game Pass install with Moonlight / Steam Link."
-            case .epic:
-                return "Install with Epic on your PC, then stream with Moonlight (Sunshine) or add as a non-Steam game + Steam Link."
-            case .gog:
-                return "Install with GOG Galaxy on your PC, then stream with Moonlight or Steam Link (non-Steam shortcut)."
-            case .other:
-                return "Whatever is on the PC can be streamed once Steam Link or Moonlight is paired."
+                return "Xbox Cloud Gaming, or Moonlight if it’s installed on your PC (Game Pass)."
+            case .epic, .ea, .gog, .rockstar, .itch, .ubisoft, .amazon, .battleNet, .gameJolt, .custom:
+                return "Install with this launcher on your PC, then stream with Moonlight (Sunshine) or Steam Link as a non-Steam game."
+            }
+        }
+
+        /// Default remote path — mirrors Android multi-store coverage via PC stream / cloud.
+        var defaultRemote: RemotePlayMethod {
+            switch self {
+            case .steam: return .steamLink
+            case .xbox: return .xboxCloud
+            default: return .moonlight
             }
         }
     }
@@ -47,6 +85,7 @@ struct Game: Identifiable, Hashable {
 final class LibraryStore: ObservableObject {
     @Published var query = ""
     @Published var selectedStore: Game.Storefront?
+    @Published var showStoreMenu = false
     @Published var games: [Game] = []
     @Published var favorites: Set<String>
     @Published var usingSteamLibrary = false
@@ -56,8 +95,12 @@ final class LibraryStore: ObservableObject {
     private var steamGames: [Game] = SampleLibrary.steamSamples
 
     init() {
-        favorites = ["220", "620", "292030", "xbox-forza", "epic-fortnite", "gog-cyberpunk"]
+        favorites = ["220", "620", "epic-fortnite", "xbox-forza", "ea-fifa"]
         rebuild(accounts: nil)
+    }
+
+    var filterTitle: String {
+        selectedStore?.rawValue ?? "All"
     }
 
     var filtered: [Game] {
@@ -83,18 +126,19 @@ final class LibraryStore: ObservableObject {
         var merged: [Game] = []
         merged.append(contentsOf: usingSteamLibrary ? steamGames : SampleLibrary.steamSamples)
 
-        if accounts?.gogLinked == true {
-            merged.append(contentsOf: SampleLibrary.gogShelf(for: accounts?.gogName ?? "GOG"))
-        }
-        if accounts?.epicLinked == true {
-            merged.append(contentsOf: SampleLibrary.epicShelf(for: accounts?.epicName ?? "Epic"))
-        }
-        if accounts?.xboxLinked == true {
-            merged.append(contentsOf: SampleLibrary.xboxShelf(for: accounts?.xboxGamertag ?? "Xbox"))
+        guard let accounts else {
+            games = dedupe(merged)
+            return
         }
 
-        var seen = Set<String>()
-        games = merged.filter { seen.insert($0.id).inserted }
+        // Always show a shelf for every Android-parity store once linked (or Custom always available).
+        for store in Game.Storefront.allCases where store != .steam {
+            if accounts.isLinked(store) {
+                merged.append(contentsOf: SampleLibrary.shelf(for: store, accountLabel: accounts.displayName(for: store)))
+            }
+        }
+
+        games = dedupe(merged)
     }
 
     func syncSteamLibrary(accounts: AccountStore) async {
@@ -132,87 +176,112 @@ final class LibraryStore: ObservableObject {
         syncError = nil
         rebuild(accounts: accounts)
     }
+
+    private func dedupe(_ items: [Game]) -> [Game] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.id).inserted }
+    }
 }
 
 enum SampleLibrary {
     static let steamSamples: [Game] = [
         Game(id: "620", title: "Portal 2", store: .steam,
              accentRed: 0.95, accentGreen: 0.55, accentBlue: 0.15,
-             subtitle: "Steam · sync to replace samples", playtimeHours: 42.5, lastPlayed: "2 days ago",
-             tags: ["Puzzle", "Co-op"]),
+             subtitle: "Steam", playtimeHours: 42.5, lastPlayed: "2 days ago", tags: ["Puzzle"]),
         Game(id: "220", title: "Half-Life 2", store: .steam,
              accentRed: 0.85, accentGreen: 0.35, accentBlue: 0.12,
-             subtitle: "Steam · sync to replace samples", playtimeHours: 28.1, lastPlayed: "Yesterday",
-             tags: ["FPS", "Story"]),
+             subtitle: "Steam", playtimeHours: 28.1, lastPlayed: "Yesterday", tags: ["FPS"]),
         Game(id: "292030", title: "The Witcher 3", store: .steam,
              accentRed: 0.2, accentGreen: 0.45, accentBlue: 0.25,
-             subtitle: "Steam · sync to replace samples", playtimeHours: 110.0, lastPlayed: "5 days ago",
-             tags: ["RPG", "Open World"]),
+             subtitle: "Steam", playtimeHours: 110, lastPlayed: "5 days ago", tags: ["RPG"]),
         Game(id: "1245620", title: "Elden Ring", store: .steam,
              accentRed: 0.55, accentGreen: 0.35, accentBlue: 0.15,
-             subtitle: "Steam · sync to replace samples", playtimeHours: 67.3, lastPlayed: "Last week",
-             tags: ["Action", "RPG"]),
+             subtitle: "Steam", playtimeHours: 67.3, lastPlayed: "Last week", tags: ["Action"]),
         Game(id: "1145360", title: "Hades", store: .steam,
              accentRed: 0.7, accentGreen: 0.15, accentBlue: 0.2,
-             subtitle: "Steam · sync to replace samples", playtimeHours: 33.0, lastPlayed: "3 days ago",
-             tags: ["Roguelike", "Action"]),
+             subtitle: "Steam", playtimeHours: 33, lastPlayed: "3 days ago", tags: ["Roguelike"]),
     ]
 
-    /// Back-compat for older call sites.
     static var games: [Game] { steamSamples }
 
-    static func gogShelf(for account: String) -> [Game] {
-        [
-            Game(id: "gog-witcher", title: "The Witcher 3 (GOG)", store: .gog,
-                 accentRed: 0.45, accentGreen: 0.2, accentBlue: 0.7,
-                 subtitle: "\(account) · install on PC → Moonlight / Steam Link", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["GOG", "RPG"]),
-            Game(id: "gog-cyberpunk", title: "Cyberpunk 2077", store: .gog,
-                 accentRed: 0.9, accentGreen: 0.75, accentBlue: 0.1,
-                 subtitle: "\(account) · install on PC → Moonlight / Steam Link", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["GOG", "RPG"]),
-            Game(id: "gog-disco", title: "Disco Elysium", store: .gog,
-                 accentRed: 0.6, accentGreen: 0.15, accentBlue: 0.2,
-                 subtitle: "\(account) · install on PC → stream", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["GOG", "RPG"]),
-        ]
+    static func shelf(for store: Game.Storefront, accountLabel: String) -> [Game] {
+        let label = accountLabel
+        switch store {
+        case .steam:
+            return steamSamples
+        case .epic:
+            return [
+                g("epic-fortnite", "Fortnite", .epic, 0.15, 0.2, 0.55, label),
+                g("epic-rocket", "Rocket League", .epic, 0.1, 0.45, 0.85, label),
+                g("epic-gta", "GTA V (Epic)", .epic, 0.2, 0.55, 0.25, label),
+            ]
+        case .ea:
+            return [
+                g("ea-fifa", "EA Sports FC", .ea, 0.85, 0.1, 0.15, label),
+                g("ea-apex", "Apex Legends", .ea, 0.7, 0.15, 0.2, label),
+                g("ea-bf", "Battlefield 2042", .ea, 0.55, 0.1, 0.1, label),
+            ]
+        case .xbox:
+            return [
+                g("xbox-forza", "Forza Horizon 5", .xbox, 0.1, 0.7, 0.3, label),
+                g("xbox-halo", "Halo Infinite", .xbox, 0.05, 0.45, 0.85, label),
+                g("xbox-sea", "Sea of Thieves", .xbox, 0.05, 0.55, 0.55, label),
+                g("xbox-starfield", "Starfield", .xbox, 0.15, 0.25, 0.45, label),
+            ]
+        case .gog:
+            return [
+                g("gog-witcher", "The Witcher 3 (GOG)", .gog, 0.45, 0.2, 0.7, label),
+                g("gog-cyberpunk", "Cyberpunk 2077", .gog, 0.9, 0.75, 0.1, label),
+                g("gog-disco", "Disco Elysium", .gog, 0.6, 0.15, 0.2, label),
+            ]
+        case .rockstar:
+            return [
+                g("rstar-gta", "Grand Theft Auto V", .rockstar, 0.9, 0.4, 0.1, label),
+                g("rstar-rdr2", "Red Dead Redemption 2", .rockstar, 0.55, 0.2, 0.1, label),
+            ]
+        case .itch:
+            return [
+                g("itch-celeste", "Celeste", .itch, 0.9, 0.3, 0.45, label),
+                g("itch-hades-like", "Indie shelf title", .itch, 0.85, 0.2, 0.35, label),
+            ]
+        case .ubisoft:
+            return [
+                g("ubi-ac", "Assassin's Creed", .ubisoft, 0.7, 0.7, 0.75, label),
+                g("ubi-rainbow", "Rainbow Six Siege", .ubisoft, 0.5, 0.55, 0.6, label),
+            ]
+        case .amazon:
+            return [
+                g("amz-newworld", "New World", .amazon, 0.5, 0.3, 0.15, label),
+                g("amz-lostark", "Lost Ark", .amazon, 0.45, 0.25, 0.1, label),
+            ]
+        case .battleNet:
+            return [
+                g("bnet-wow", "World of Warcraft", .battleNet, 0.05, 0.4, 0.85, label),
+                g("bnet-ow", "Overwatch 2", .battleNet, 0.1, 0.5, 0.9, label),
+                g("bnet-diablo", "Diablo IV", .battleNet, 0.4, 0.05, 0.1, label),
+            ]
+        case .gameJolt:
+            return [
+                g("gj-indie1", "Game Jolt title", .gameJolt, 0.5, 0.8, 0.2, label),
+            ]
+        case .custom:
+            return [
+                g("custom-1", "Custom / non-store EXE", .custom, 0.45, 0.48, 0.52, label),
+                g("custom-2", "Emulator shortcut", .custom, 0.4, 0.42, 0.48, label),
+            ]
+        }
     }
 
-    static func epicShelf(for account: String) -> [Game] {
-        [
-            Game(id: "epic-fortnite", title: "Fortnite", store: .epic,
-                 accentRed: 0.15, accentGreen: 0.2, accentBlue: 0.55,
-                 subtitle: "\(account) · Epic on PC → Moonlight / Steam Link", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["Epic", "Battle Royale"]),
-            Game(id: "epic-rocket", title: "Rocket League", store: .epic,
-                 accentRed: 0.1, accentGreen: 0.45, accentBlue: 0.85,
-                 subtitle: "\(account) · Epic on PC → stream", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["Epic", "Sports"]),
-            Game(id: "epic-gta", title: "GTA V (Epic)", store: .epic,
-                 accentRed: 0.2, accentGreen: 0.55, accentBlue: 0.25,
-                 subtitle: "\(account) · Epic on PC → stream", playtimeHours: 0, lastPlayed: "On PC",
-                 tags: ["Epic", "Open World"]),
-        ]
-    }
-
-    static func xboxShelf(for gamertag: String) -> [Game] {
-        [
-            Game(id: "xbox-forza", title: "Forza Horizon 5", store: .xbox,
-                 accentRed: 0.1, accentGreen: 0.7, accentBlue: 0.3,
-                 subtitle: "\(gamertag) · Cloud or PC Game Pass → stream", playtimeHours: 0, lastPlayed: "Cloud / PC",
-                 tags: ["Xbox", "Racing", "Cloud"]),
-            Game(id: "xbox-halo", title: "Halo Infinite", store: .xbox,
-                 accentRed: 0.05, accentGreen: 0.45, accentBlue: 0.85,
-                 subtitle: "\(gamertag) · Cloud or PC → stream", playtimeHours: 0, lastPlayed: "Cloud / PC",
-                 tags: ["Xbox", "FPS", "Cloud"]),
-            Game(id: "xbox-sea", title: "Sea of Thieves", store: .xbox,
-                 accentRed: 0.05, accentGreen: 0.55, accentBlue: 0.55,
-                 subtitle: "\(gamertag) · Cloud or PC → stream", playtimeHours: 0, lastPlayed: "Cloud / PC",
-                 tags: ["Xbox", "Adventure", "Cloud"]),
-            Game(id: "xbox-starfield", title: "Starfield", store: .xbox,
-                 accentRed: 0.15, accentGreen: 0.25, accentBlue: 0.45,
-                 subtitle: "\(gamertag) · Game Pass → Cloud or PC stream", playtimeHours: 0, lastPlayed: "Cloud / PC",
-                 tags: ["Xbox", "RPG", "Cloud"]),
-        ]
+    private static func g(
+        _ id: String, _ title: String, _ store: Game.Storefront,
+        _ r: Double, _ g: Double, _ b: Double, _ account: String
+    ) -> Game {
+        Game(
+            id: id, title: title, store: store,
+            accentRed: r, accentGreen: g, accentBlue: b,
+            subtitle: "\(account) · PC stream",
+            playtimeHours: 0, lastPlayed: "On PC",
+            tags: [store.rawValue]
+        )
     }
 }

@@ -5,17 +5,19 @@ struct AccountsView: View {
     @EnvironmentObject private var library: LibraryStore
     @State private var apiKeyDraft = ""
     @State private var busy = false
-    @State private var gogDraft = ""
-    @State private var epicDraft = ""
-    @State private var xboxDraft = ""
+    @State private var drafts: [Game.Storefront: String] = [:]
+
+    private var otherStores: [Game.Storefront] {
+        Game.Storefront.allCases.filter { $0 != .steam }
+    }
 
     var body: some View {
         List {
             Section {
-                Text("Link stores like DroidDeck. Steam syncs for real. Xbox / Epic / GOG unlock those shelves and Play routes (Cloud / Moonlight / Steam Link). Games still run on PC or Xbox Cloud — not Proton on the phone.")
+                Text("Same store list as Android DroidDeck (left filter). Link each one to show its shelf. Play streams via Steam Link / Xbox Cloud / Moonlight — games run on PC or cloud.")
                     .font(.footnote)
                     .foregroundStyle(DeckTheme.muted)
-                Text("\(accounts.linkedStoreCount) store(s) linked · \(library.games.count) titles in library")
+                Text("\(accounts.linkedStoreCount) stores · \(library.games.count) titles")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(DeckTheme.steam)
             }
@@ -49,80 +51,62 @@ struct AccountsView: View {
                     accounts.saveAPIKey(apiKeyDraft)
                     apiKeyDraft = ""
                 }
-                if accounts.apiKeyConfigured {
-                    Text("API key saved.")
-                        .font(.footnote)
-                        .foregroundStyle(DeckTheme.success)
-                }
                 if let error = accounts.lastError ?? library.syncError {
                     Text(error).font(.footnote).foregroundStyle(DeckTheme.danger)
                 }
             }
 
-            Section("Xbox") {
-                if accounts.xboxLinked {
-                    LabeledContent("Gamertag", value: accounts.xboxGamertag)
-                    Text("Play → Xbox Cloud Gaming, or Moonlight if the game is installed on your PC.")
-                        .font(.caption)
-                        .foregroundStyle(DeckTheme.muted)
-                    Button("Unlink Xbox", role: .destructive) {
-                        accounts.unlinkXbox()
-                        library.rebuild(accounts: accounts)
+            ForEach(otherStores) { store in
+                Section {
+                    if store != .custom, accounts.linkedNames[store] != nil {
+                        HStack {
+                            Circle().fill(store.dotColor).frame(width: 10, height: 10)
+                            Text(accounts.displayName(for: store))
+                            Spacer()
+                        }
+                        Text(store.playBlurb)
+                            .font(.caption)
+                            .foregroundStyle(DeckTheme.muted)
+                        if store != .custom {
+                            Button("Unlink \(store.rawValue)", role: .destructive) {
+                                accounts.unlink(store)
+                                library.rebuild(accounts: accounts)
+                            }
+                        }
+                    } else if store == .custom {
+                        HStack {
+                            Circle().fill(store.dotColor).frame(width: 10, height: 10)
+                            Text("Custom / non-store shortcuts")
+                        }
+                        Text(store.playBlurb)
+                            .font(.caption)
+                            .foregroundStyle(DeckTheme.muted)
+                    } else {
+                        TextField("\(store.rawValue) name / gamertag", text: binding(for: store))
+                        Button("Link \(store.rawValue)") {
+                            accounts.link(store, name: drafts[store] ?? "")
+                            drafts[store] = ""
+                            library.rebuild(accounts: accounts)
+                        }
                     }
-                } else {
-                    TextField("Gamertag", text: $xboxDraft)
-                        .textInputAutocapitalization(.never)
-                    Button("Link Xbox") {
-                        accounts.linkXbox(gamertag: xboxDraft)
-                        xboxDraft = ""
-                        library.rebuild(accounts: accounts)
-                    }
-                }
-                Link("Open Xbox Cloud Gaming", destination: DeckLinks.xboxCloud)
-            }
-
-            Section("Epic Games") {
-                if accounts.epicLinked {
-                    LabeledContent("Account", value: accounts.epicName)
-                    Text("Install titles with Epic on the PC, then Play → Moonlight (or Steam Link as non-Steam).")
-                        .font(.caption)
-                        .foregroundStyle(DeckTheme.muted)
-                    Button("Unlink Epic", role: .destructive) {
-                        accounts.unlinkEpic()
-                        library.rebuild(accounts: accounts)
-                    }
-                } else {
-                    TextField("Epic display name", text: $epicDraft)
-                    Button("Link Epic") {
-                        accounts.linkEpic(name: epicDraft)
-                        epicDraft = ""
-                        library.rebuild(accounts: accounts)
-                    }
-                }
-                Link("Epic Games Store", destination: DeckLinks.epicSite)
-            }
-
-            Section("GOG") {
-                if accounts.gogLinked {
-                    LabeledContent("Account", value: accounts.gogName)
-                    Button("Unlink GOG", role: .destructive) {
-                        accounts.unlinkGOG()
-                        library.rebuild(accounts: accounts)
-                    }
-                } else {
-                    TextField("GOG display name", text: $gogDraft)
-                    Button("Link GOG") {
-                        accounts.linkGOG(name: gogDraft)
-                        gogDraft = ""
-                        library.rebuild(accounts: accounts)
+                } header: {
+                    HStack(spacing: 8) {
+                        Circle().fill(store.dotColor).frame(width: 8, height: 8)
+                        Text(store.rawValue)
                     }
                 }
-                Link("GOG.com", destination: DeckLinks.gogSite)
             }
         }
         .scrollContentBackground(.hidden)
         .background(DeckTheme.background.ignoresSafeArea())
         .navigationTitle("Accounts")
         .onAppear { library.rebuild(accounts: accounts) }
+    }
+
+    private func binding(for store: Game.Storefront) -> Binding<String> {
+        Binding(
+            get: { drafts[store] ?? "" },
+            set: { drafts[store] = $0 }
+        )
     }
 }

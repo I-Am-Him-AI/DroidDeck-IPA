@@ -9,23 +9,24 @@ final class AccountStore: ObservableObject {
     @Published var isRefreshing = false
     @Published var lastError: String?
 
-    @Published var gogLinked = false
-    @Published var gogName = ""
-    @Published var epicLinked = false
-    @Published var epicName = ""
-    @Published var xboxLinked = false
-    @Published var xboxGamertag = ""
+    /// Linked labels for every Android-parity store (except Steam, which uses OpenID).
+    @Published var linkedNames: [Game.Storefront: String] = [:]
 
     private let steamIDKey = "steam_id64"
     private let personaKey = "steam_persona"
     private let avatarKey = "steam_avatar"
     private let apiKeyAccount = "steam_web_api_key"
     private let loginPresenter = SteamLoginPresenter()
+    private let linkedKey = "dd_linked_stores_v2"
 
     var isSteamSignedIn: Bool { steamID64 != nil }
 
     var linkedStoreCount: Int {
-        [isSteamSignedIn, gogLinked, epicLinked, xboxLinked].filter(\.self).count
+        var n = isSteamSignedIn ? 1 : 0
+        for store in Game.Storefront.allCases where store != .steam {
+            if isLinked(store) { n += 1 }
+        }
+        return n
     }
 
     init() {
@@ -35,13 +36,35 @@ final class AccountStore: ObservableObject {
             avatarURL = URL(string: avatar)
         }
         apiKeyConfigured = KeychainStore.get(account: apiKeyAccount) != nil
-        gogLinked = UserDefaults.standard.bool(forKey: "dd_gog_linked")
-        epicLinked = UserDefaults.standard.bool(forKey: "dd_epic_linked")
-        xboxLinked = UserDefaults.standard.bool(forKey: "dd_xbox_linked")
-        gogName = UserDefaults.standard.string(forKey: "dd_gog_name") ?? ""
-        epicName = UserDefaults.standard.string(forKey: "dd_epic_name") ?? ""
-        xboxGamertag = UserDefaults.standard.string(forKey: "dd_xbox_gamertag") ?? ""
+        loadLinked()
+        migrateLegacyFlags()
     }
+
+    func isLinked(_ store: Game.Storefront) -> Bool {
+        if store == .steam { return isSteamSignedIn }
+        if store == .custom { return true }
+        return linkedNames[store] != nil
+    }
+
+    func displayName(for store: Game.Storefront) -> String {
+        if store == .steam { return personaName ?? "Steam" }
+        return linkedNames[store] ?? store.rawValue
+    }
+
+    func link(_ store: Game.Storefront, name: String) {
+        guard store != .steam else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        linkedNames[store] = trimmed.isEmpty ? store.rawValue : trimmed
+        saveLinked()
+    }
+
+    func unlink(_ store: Game.Storefront) {
+        guard store != .steam else { return }
+        linkedNames.removeValue(forKey: store)
+        saveLinked()
+    }
+
+    // MARK: Steam
 
     func apiKey() -> String? {
         KeychainStore.get(account: apiKeyAccount)
@@ -101,50 +124,40 @@ final class AccountStore: ObservableObject {
         KeychainStore.remove(account: avatarKey)
     }
 
-    func linkGOG(name: String) {
-        gogName = normalized(name, fallback: "GOG account")
-        gogLinked = true
-        UserDefaults.standard.set(true, forKey: "dd_gog_linked")
-        UserDefaults.standard.set(gogName, forKey: "dd_gog_name")
+    // MARK: Persistence
+
+    private func saveLinked() {
+        var dict: [String: String] = [:]
+        for (store, name) in linkedNames {
+            dict[store.rawValue] = name
+        }
+        UserDefaults.standard.set(dict, forKey: linkedKey)
     }
 
-    func unlinkGOG() {
-        gogLinked = false
-        gogName = ""
-        UserDefaults.standard.set(false, forKey: "dd_gog_linked")
-        UserDefaults.standard.set("", forKey: "dd_gog_name")
+    private func loadLinked() {
+        guard let dict = UserDefaults.standard.dictionary(forKey: linkedKey) as? [String: String] else { return }
+        var mapped: [Game.Storefront: String] = [:]
+        for store in Game.Storefront.allCases {
+            if let name = dict[store.rawValue] {
+                mapped[store] = name
+            }
+        }
+        linkedNames = mapped
     }
 
-    func linkEpic(name: String) {
-        epicName = normalized(name, fallback: "Epic account")
-        epicLinked = true
-        UserDefaults.standard.set(true, forKey: "dd_epic_linked")
-        UserDefaults.standard.set(epicName, forKey: "dd_epic_name")
-    }
-
-    func unlinkEpic() {
-        epicLinked = false
-        epicName = ""
-        UserDefaults.standard.set(false, forKey: "dd_epic_linked")
-        UserDefaults.standard.set("", forKey: "dd_epic_name")
-    }
-
-    func linkXbox(gamertag: String) {
-        xboxGamertag = normalized(gamertag, fallback: "Xbox account")
-        xboxLinked = true
-        UserDefaults.standard.set(true, forKey: "dd_xbox_linked")
-        UserDefaults.standard.set(xboxGamertag, forKey: "dd_xbox_gamertag")
-    }
-
-    func unlinkXbox() {
-        xboxLinked = false
-        xboxGamertag = ""
-        UserDefaults.standard.set(false, forKey: "dd_xbox_linked")
-        UserDefaults.standard.set("", forKey: "dd_xbox_gamertag")
-    }
-
-    private func normalized(_ value: String, fallback: String) -> String {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? fallback : trimmed
+    private func migrateLegacyFlags() {
+        if UserDefaults.standard.bool(forKey: "dd_xbox_linked"), linkedNames[.xbox] == nil {
+            linkedNames[.xbox] = UserDefaults.standard.string(forKey: "dd_xbox_gamertag") ?? "Xbox"
+        }
+        if UserDefaults.standard.bool(forKey: "dd_epic_linked"), linkedNames[.epic] == nil {
+            linkedNames[.epic] = UserDefaults.standard.string(forKey: "dd_epic_name") ?? "Epic"
+        }
+        if UserDefaults.standard.bool(forKey: "dd_gog_linked"), linkedNames[.gog] == nil {
+            linkedNames[.gog] = UserDefaults.standard.string(forKey: "dd_gog_name") ?? "GOG"
+        }
+        if linkedNames[.custom] == nil {
+            linkedNames[.custom] = "Custom"
+        }
+        saveLinked()
     }
 }

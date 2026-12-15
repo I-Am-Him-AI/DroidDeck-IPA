@@ -40,24 +40,18 @@ final class SessionController: ObservableObject {
         localBootLog = [
             "jailbreak gate: ok",
             "jit smoke: \(JITSmoke.run().detail)",
-            "local runtime stub: ok",
             "game prefix: \(game.id)",
             "mode: on-device local (rooted only)",
-            "note: FEX/Proton packs not in this IPA yet",
         ]
         mode = .localPlay
         showCapabilitySheet = false
     }
 
-    /// Default Play for a storefront.
     func launchDefaultRemote(for game: Game) {
-        switch game.store {
-        case .steam:
-            launchSteamLink(for: game)
-        case .xbox:
-            launchXboxCloud(for: game)
-        case .epic, .gog, .other:
-            launchMoonlight(for: game)
+        switch game.store.defaultRemote {
+        case .steamLink: launchSteamLink(for: game)
+        case .moonlight: launchMoonlight(for: game)
+        case .xboxCloud: launchXboxCloud(for: game)
         }
     }
 
@@ -69,7 +63,9 @@ final class SessionController: ObservableObject {
 
         if UIApplication.shared.canOpenURL(DeckLinks.steamLinkScheme) {
             UIApplication.shared.open(DeckLinks.steamLinkScheme)
-            launchMessage = steamMessage(for: game)
+            launchMessage = game.store == .steam
+                ? "Steam Link — connect to PC, play \(game.title). No controller? Use on-screen controls."
+                : "Steam Link — add \(game.title) (\(game.store.rawValue)) as non-Steam on the PC, or launch it on the desktop after connect."
             if game.store == .steam,
                let runURL = SteamAPI.steamRunURL(appID: game.id),
                UIApplication.shared.canOpenURL(runURL) {
@@ -89,7 +85,7 @@ final class SessionController: ObservableObject {
         }
 
         UIApplication.shared.open(DeckLinks.steamLinkAppStore)
-        launchMessage = "Install Steam Link, pair your PC, enable on-screen controls if you have no controller."
+        launchMessage = "Install Steam Link, pair your PC, then Play again."
     }
 
     func launchMoonlight(for game: Game) {
@@ -100,10 +96,10 @@ final class SessionController: ObservableObject {
 
         if UIApplication.shared.canOpenURL(DeckLinks.moonlightScheme) {
             UIApplication.shared.open(DeckLinks.moonlightScheme)
-            launchMessage = "Moonlight opened. Connect to your Sunshine PC, then launch \(game.title) (\(game.store.rawValue)) on the desktop."
+            launchMessage = "Moonlight → your PC. Launch \(game.title) (\(game.store.rawValue)) on the desktop. On-screen controls are in Moonlight."
         } else {
             UIApplication.shared.open(DeckLinks.moonlightAppStore)
-            launchMessage = "Install Moonlight + Sunshine on the PC to stream Epic / GOG / Xbox PC games. On-screen controls are in Moonlight."
+            launchMessage = "Install Moonlight + Sunshine on the PC to stream \(game.store.rawValue) games."
         }
     }
 
@@ -113,7 +109,7 @@ final class SessionController: ObservableObject {
         mode = .remotePlay
         lastMethod = .xboxCloud
         UIApplication.shared.open(DeckLinks.xboxCloud)
-        launchMessage = "Xbox Cloud Gaming opened — sign in as your Xbox account and start \(game.title). Touch controls are in the cloud player."
+        launchMessage = "Xbox Cloud Gaming — sign in and start \(game.title). Touch controls are in the cloud player."
     }
 
     func endSession() {
@@ -122,12 +118,5 @@ final class SessionController: ObservableObject {
         lastRuntimeReport = nil
         launchMessage = nil
         localBootLog = []
-    }
-
-    private func steamMessage(for game: Game) -> String {
-        if game.store == .steam {
-            return "Steam Link opened — connect to your PC, play \(game.title). No controller? Use Steam Link on-screen controls."
-        }
-        return "Steam Link opened — add \(game.title) as a non-Steam game on the PC first, or launch it on the desktop after you connect."
     }
 }

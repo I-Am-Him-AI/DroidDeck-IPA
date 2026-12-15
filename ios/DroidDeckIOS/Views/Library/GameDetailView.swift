@@ -103,18 +103,18 @@ struct GameDetailView: View {
     }
 
     private var quickLaunchTitle: String {
-        switch game.store {
-        case .steam: return "Open Steam Link"
-        case .xbox: return "Open Xbox Cloud"
-        case .epic, .gog, .other: return "Open Moonlight"
+        switch game.store.defaultRemote {
+        case .steamLink: return "Open Steam Link"
+        case .xboxCloud: return "Open Xbox Cloud"
+        case .moonlight: return "Open Moonlight"
         }
     }
 
     private var quickLaunchIcon: String {
-        switch game.store {
-        case .steam: return "play.rectangle.fill"
-        case .xbox: return "cloud.fill"
-        case .epic, .gog, .other: return "desktopcomputer"
+        switch game.store.defaultRemote {
+        case .steamLink: return "play.rectangle.fill"
+        case .xboxCloud: return "cloud.fill"
+        case .moonlight: return "desktopcomputer"
         }
     }
 
@@ -164,7 +164,7 @@ struct GameDetailView: View {
             Text("Play paths")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("Steam → Steam Link. Xbox → Cloud or Moonlight. Epic/GOG → Moonlight (PC) or Steam Link as non-Steam. Experimental on-device Proton is jailbreak-only and not shipped.")
+            Text(game.store.playBlurb + "\n\nFilter stores from the All menu (same list as Android). Experimental on-device Proton is jailbreak-only and not shipped.")
                 .font(.subheadline)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)

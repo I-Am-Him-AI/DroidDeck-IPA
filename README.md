@@ -1,27 +1,19 @@
-# DroidDeck iOS — multi-store remote play
+# DroidDeck iOS — all Android store filters
 
-Sideload IPA. Link **Steam, Xbox, Epic, GOG**. Games run on your **PC** (or **Xbox Cloud**); the phone is the screen — with Steam Link / Moonlight on-screen controls when you have no controller.
+Same left-side store list as Android DroidDeck:
 
-## Play routing
+**All · Steam · Epic · EA · Xbox · GOG · Rockstar · Itch.io · Ubisoft · Amazon · Battle.net · Game Jolt · Custom games**
 
-| Store | Play opens |
-| --- | --- |
-| Steam | Steam Link |
-| Xbox | Xbox Cloud Gaming (or Moonlight for PC Game Pass) |
-| Epic / GOG | Moonlight (Sunshine on PC), or Steam Link as non-Steam |
-
-## Use it
-
-1. Install `DroidDeck.ipa` + Steam Link + (for Epic/GOG/Xbox PC) Moonlight.
-2. More → Accounts → link stores.
-3. Library → filter by store → **Play**.
+Play is remote/cloud (sideload OK): Steam Link, Xbox Cloud, or Moonlight. Not on-device Proton.
 
 ## IPA
 
-[v0.5.0-stores](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.5.0-stores)
+[v0.6.0-stores](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.6.0-stores)
 
-Not Android-parity local Proton. Remote / cloud only on iOS for now.
+1. Sideload IPA + Steam Link + Moonlight  
+2. Accounts → link each store  
+3. Library → **All** menu → pick a store → **Play**
 
 ## License
 
-GPL-3.0. Not affiliated with Valve, Epic, Microsoft, or Apple.
+GPL-3.0.

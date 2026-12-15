@@ -6,7 +6,7 @@ struct GameCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topTrailing) {
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(
                         LinearGradient(
@@ -23,12 +23,22 @@ struct GameCardView: View {
                             .padding(12)
                     }
 
+                Text(game.store.badgeLabel)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                    .overlay(Capsule().stroke(game.store.dotColor.opacity(0.8), lineWidth: 1))
+                    .padding(10)
+
                 if isFavorite {
                     Image(systemName: "star.fill")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.black)
                         .padding(6)
                         .background(Circle().fill(DeckTheme.steam))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                         .padding(10)
                 }
             }
@@ -39,9 +49,12 @@ struct GameCardView: View {
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .frame(minHeight: 36, alignment: .topLeading)
-                Text(game.store.rawValue)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(DeckTheme.steam)
+                HStack(spacing: 6) {
+                    Circle().fill(game.store.dotColor).frame(width: 7, height: 7)
+                    Text(game.store.rawValue)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DeckTheme.muted)
+                }
             }
             .padding(10)
         }

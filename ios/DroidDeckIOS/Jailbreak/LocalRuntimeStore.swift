@@ -1,8 +1,6 @@
 import Foundation
 
 /// Jailbreak-only on-device runtime host.
-/// Creates local directories, installs a stub runtime pack, and prepares per-game local payloads.
-/// Full Steam/Proton/FEX binaries are still future components — this makes *local* play the primary path on rooted phones.
 @MainActor
 final class LocalRuntimeStore: ObservableObject {
     struct Component: Identifiable, Hashable {
@@ -17,6 +15,7 @@ final class LocalRuntimeStore: ObservableObject {
     @Published private(set) var components: [Component] = []
     @Published private(set) var lastError: String?
     @Published private(set) var bootstrapped = false
+    @Published private(set) var jitSmoke: JITSmoke.Result = .mmapFailed
     @Published var isBusy = false
 
     private let fileManager = FileManager.default
@@ -44,22 +43,16 @@ final class LocalRuntimeStore: ObservableObject {
             return
         }
 
-        // Prefer rootless jb prefix when writable; fall back to app container (still on-device local).
         let jbCandidate = URL(fileURLWithPath: "/var/jb/var/mobile/Library/DroidDeck", isDirectory: true)
         if ensureDir(jbCandidate) {
             rootURL = jbCandidate
             usingJailbreakPrefix = true
         } else {
-            _ = ensureDir(
-                fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-                    .appendingPathComponent("DroidDeck", isDirectory: true)
-            )
-            rootURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            let fallback = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
                 .appendingPathComponent("DroidDeck", isDirectory: true)
+            _ = ensureDir(fallback)
+            rootURL = fallback
             usingJailbreakPrefix = false
-            if !jailbreak.forceDeveloperOverride {
-                // Still allow local stub sessions from container on jb devices that block /var/jb writes.
-            }
         }
 
         _ = ensureDir(gamesURL)
@@ -70,8 +63,14 @@ final class LocalRuntimeStore: ObservableObject {
         _ = ensureDir(runtimeURL.appendingPathComponent("proton", isDirectory: true))
 
         installStubRuntime()
+        jitSmoke = JITSmoke.run()
+        writeSmokeLog()
         bootstrapped = true
         refreshComponents()
+
+        if !jitSmoke.ok && !jailbreak.forceDeveloperOverride {
+            lastError = jitSmoke.detail
+        }
     }
 
     func installGamePayload(_ game: Game) throws -> URL {
@@ -86,17 +85,15 @@ final class LocalRuntimeStore: ObservableObject {
             "store": game.store.rawValue,
             "installedAt": ISO8601DateFormatter().string(from: Date()),
             "mode": "local-jb",
-            "runtime": "stub-0.2",
+            "runtime": "stub-0.3.1",
+            "jitSmoke": jitSmoke.ok,
         ]
         let data = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted])
         try data.write(to: gameDir.appendingPathComponent("manifest.json"), options: .atomic)
 
         let readme = """
         Local on-device install for \(game.title) (appid \(game.id)).
-        Jailbreak/rooted iPhone only.
-
-        This folder is the local game prefix. Future FEX/Proton builds drop binaries
-        under runtime/ and launch through LocalRuntimeStore.
+        Jailbreak/rooted iPhone only. JIT smoke: \(jitSmoke.detail)
         """
         try readme.write(to: gameDir.appendingPathComponent("README.txt"), atomically: true, encoding: .utf8)
         return gameDir
@@ -111,25 +108,26 @@ final class LocalRuntimeStore: ObservableObject {
         guard jailbreak.experimentalRuntimeUnlocked else {
             return (false, "Root/jailbreak required for local play.")
         }
-        guard jailbreak.jitProbe.writableExecutable || jailbreak.forceDeveloperOverride else {
-            return (false, "JIT/RWX required. Re-sign IPA with jailbreak entitlements (dynamic-codesigning).")
-        }
         guard bootstrapped else {
-            return (false, "Local runtime not bootstrapped yet.")
+            return (false, "Local runtime not bootstrapped yet. Open More → Jailbreak.")
+        }
+        if !jitSmoke.ok && !jailbreak.forceDeveloperOverride {
+            return (false, jitSmoke.detail)
         }
         guard fileManager.fileExists(atPath: runtimeURL.appendingPathComponent("stub.json").path) else {
-            return (false, "Runtime stub missing — open Jailbreak → Install local runtime.")
+            return (false, "Runtime stub missing — Install local runtime from Jailbreak tab.")
         }
-        return (true, "Local host ready (stub runtime).")
+        return (true, jitSmoke.detail)
     }
 
     func refreshComponents() {
         let stub = fileManager.fileExists(atPath: runtimeURL.appendingPathComponent("stub.json").path)
         components = [
-            Component(id: "jb", title: "Jailbreak gate", installed: usingJailbreakPrefix || bootstrapped, detail: usingJailbreakPrefix ? rootURL.path : "App container fallback: \(rootURL.path)"),
+            Component(id: "jb", title: "Jailbreak gate", installed: bootstrapped, detail: usingJailbreakPrefix ? rootURL.path : "Container: \(rootURL.path)"),
+            Component(id: "jit", title: "JIT / RWX smoke test", installed: jitSmoke.ok, detail: jitSmoke.detail),
             Component(id: "stub", title: "Local runtime stub", installed: stub, detail: stub ? "stub.json present" : "Not installed"),
             Component(id: "userspace", title: "Linux userspace", installed: false, detail: "Not packaged yet"),
-            Component(id: "fex", title: "FEX / JIT translator", installed: false, detail: "Needs RWX + future binary pack"),
+            Component(id: "fex", title: "FEX / JIT translator", installed: false, detail: "Needs future binary pack"),
             Component(id: "proton", title: "Proton / Wine", installed: false, detail: "Not packaged yet"),
             Component(id: "steam", title: "Steam client", installed: false, detail: "Not packaged yet"),
         ]
@@ -138,22 +136,28 @@ final class LocalRuntimeStore: ObservableObject {
     private func installStubRuntime() {
         let stub: [String: Any] = [
             "name": "droiddeck-local-stub",
-            "version": "0.2.0-jb",
+            "version": "0.3.1-jb",
             "mode": "local-on-device",
             "requiresJailbreak": true,
-            "notes": "Stub host for local sessions until FEX/Proton packs ship.",
         ]
         if let data = try? JSONSerialization.data(withJSONObject: stub, options: [.prettyPrinted]) {
             try? data.write(to: runtimeURL.appendingPathComponent("stub.json"), options: .atomic)
         }
-        let launcher = """
-        #!/bin/sh
-        # Placeholder local launcher. Future builds exec FEX/Proton here.
-        echo "DroidDeck local stub launcher"
-        exit 0
-        """
-        let bin = runtimeURL.appendingPathComponent("bin/droiddeck-local")
-        try? launcher.write(to: bin, atomically: true, encoding: .utf8)
+    }
+
+    private func writeSmokeLog() {
+        let line = "\(ISO8601DateFormatter().string(from: Date())) jit=\(jitSmoke) \(jitSmoke.detail)\n"
+        let url = logsURL.appendingPathComponent("jit-smoke.log")
+        if let data = line.data(using: .utf8) {
+            if fileManager.fileExists(atPath: url.path),
+               let handle = try? FileHandle(forWritingTo: url) {
+                defer { try? handle.close() }
+                try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            } else {
+                try? data.write(to: url)
+            }
+        }
     }
 
     @discardableResult

@@ -32,10 +32,11 @@ final class SessionController: ObservableObject {
         launchMessage = report.message
         localBootLog = [
             "jailbreak gate: ok",
+            "jit smoke: \(JITSmoke.run().detail)",
             "local runtime stub: ok",
             "game prefix: \(game.id)",
             "mode: on-device local (rooted only)",
-            "note: FEX/Proton packs not in this IPA — host session is local on phone",
+            "note: FEX/Proton packs not in this IPA yet",
         ]
         mode = .localPlay
         showCapabilitySheet = false

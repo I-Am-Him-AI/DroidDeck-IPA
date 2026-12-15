@@ -80,7 +80,7 @@ enum ExperimentalRuntime {
         return LaunchReport(
             allowed: true,
             title: "Local session",
-            message: "\(game.title) launching on-device (jailbreak local host). Stub runtime is active; FEX/Proton packs are not in this IPA yet — session still runs locally on the phone."
+            message: "\(game.title): on-device local host armed. \(reason) Windows EXE/Proton still needs future packs — this session runs locally on the rooted phone now."
         )
     }
 }

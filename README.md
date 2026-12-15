@@ -18,8 +18,9 @@ GPL-3.0 community fork path for [DroidDeck](https://github.com/Droid-Deck/DroidD
 | Steam OpenID sign-in | Yes |
 | Steam library sync via Web API | Yes (needs [API key](https://steamcommunity.com/dev/apikey); library public) |
 | Downloads tab + per-game Download | Yes (metadata/install record; not full Steam depots/Proton) |
-| Play **locally on iPhone** (jb/rooted only) | Yes — local host + on-device session (stub runtime) |
+| Play **locally on iPhone** (jb/rooted only) | Yes — JIT smoke test + local interactive session |
 | Full Windows EXE via FEX/Proton like Android | **Not yet** — next runtime packs |
+| Device test steps | [`ios/DEVICE_TEST.md`](ios/DEVICE_TEST.md) |
 | Steam Link remote fallback | Yes |
 
 ## Build IPA (you don’t need to own a Mac)

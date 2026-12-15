@@ -46,36 +46,14 @@ struct JailbreakView: View {
                 }
 
                 if native.iDeckInstalled {
-                    Button("Open iDeck (native Steam)") {
-                        _ = native.launchNative(
-                            for: Game(
-                                id: "0", title: "Steam", store: .steam,
-                                accentRed: 0.1, accentGreen: 0.5, accentBlue: 0.9,
-                                subtitle: "", playtimeHours: 0, lastPlayed: "", tags: []
-                            ),
-                            jailbreak: jailbreak,
-                            preferIDeck: true
-                        )
-                    }
-                    .disabled(!jailbreak.experimentalRuntimeUnlocked)
+                    Button("Open iDeck (native Steam)") { _ = native.openIDeck() }
                 } else {
                     Button("Get iDeck IPA") { native.openInstallPage(preferIDeck: true) }
                     Link("iDeck on GitHub", destination: DeckLinks.iDeckRepo)
                 }
 
                 if native.madeiraInstalled {
-                    Button("Open Madeira (native PC games)") {
-                        _ = native.launchNative(
-                            for: Game(
-                                id: "0", title: "Game", store: .steam,
-                                accentRed: 0.1, accentGreen: 0.5, accentBlue: 0.9,
-                                subtitle: "", playtimeHours: 0, lastPlayed: "", tags: []
-                            ),
-                            jailbreak: jailbreak,
-                            preferIDeck: false
-                        )
-                    }
-                    .disabled(!jailbreak.experimentalRuntimeUnlocked)
+                    Button("Open Madeira (native PC games)") { _ = native.openMadeira() }
                 } else {
                     Button("Get Madeira IPA") { native.openInstallPage(preferIDeck: false) }
                     Link("Madeira on GitHub", destination: DeckLinks.madeiraRepo)

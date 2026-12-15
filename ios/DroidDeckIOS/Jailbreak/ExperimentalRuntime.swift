@@ -13,6 +13,7 @@ enum ExperimentalRuntime {
 
         var id: String { rawValue }
 
+        @MainActor
         func ready(bootstrapped: Bool, native: NativeRuntimeBridge, jailbreak: JailbreakEnvironment) -> Bool {
             switch self {
             case .launcher:

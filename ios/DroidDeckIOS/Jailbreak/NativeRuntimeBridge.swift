@@ -103,6 +103,30 @@ final class NativeRuntimeBridge: ObservableObject {
         UIApplication.shared.open(preferIDeck ? Self.iDeckReleases : Self.madeiraReleases)
     }
 
+    func openIDeck() -> Bool {
+        refresh()
+        guard iDeckInstalled else {
+            openInstallPage(preferIDeck: true)
+            lastMessage = "Install iDeck IPA for Steam Big Picture native play."
+            return false
+        }
+        UIApplication.shared.open(iDeckScheme)
+        lastMessage = "Opened iDeck — enable JIT, then Launch Steam Big Picture."
+        return true
+    }
+
+    func openMadeira() -> Bool {
+        refresh()
+        guard madeiraInstalled else {
+            openInstallPage(preferIDeck: false)
+            lastMessage = "Install Madeira IPA for on-device Windows games."
+            return false
+        }
+        UIApplication.shared.open(madeiraScheme)
+        lastMessage = "Opened Madeira — enable JIT, then add/play Windows games."
+        return true
+    }
+
     func primaryNativeButtonTitle(for store: Game.Storefront) -> String {
         refresh()
         switch preferredNative(for: store) {

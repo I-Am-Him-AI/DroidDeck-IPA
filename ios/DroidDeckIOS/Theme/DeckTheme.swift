@@ -14,6 +14,7 @@ enum DeckTheme {
 
 enum DeckLinks {
     static let steamLink = URL(string: "https://apps.apple.com/app/steam-link/id1246969117")!
+    static let steamAPIKey = URL(string: "https://steamcommunity.com/dev/apikey")!
     static let androidRelease = URL(string: "https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085")!
     static let upstream = URL(string: "https://github.com/Droid-Deck/DroidDeck")!
     static let site = URL(string: "https://droid-deck.dev/")!

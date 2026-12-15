@@ -34,6 +34,9 @@ final class LibraryStore: ObservableObject {
     @Published var selectedStore: Game.Storefront?
     @Published var games: [Game]
     @Published var favorites: Set<String>
+    @Published var usingSteamLibrary = false
+    @Published var isSyncing = false
+    @Published var syncError: String?
 
     init() {
         games = SampleLibrary.games
@@ -58,6 +61,37 @@ final class LibraryStore: ObservableObject {
             favorites.insert(id)
         }
     }
+
+    func syncSteamLibrary(accounts: AccountStore) async {
+        syncError = nil
+        guard let steamID = accounts.steamID64 else {
+            syncError = "Sign in with Steam first."
+            return
+        }
+        guard let apiKey = accounts.apiKey() else {
+            syncError = "Add your Steam Web API key in Accounts."
+            return
+        }
+        isSyncing = true
+        defer { isSyncing = false }
+        do {
+            let remote = try await SteamAPI.fetchOwnedGames(steamID: steamID, apiKey: apiKey)
+            if remote.isEmpty {
+                syncError = "Steam returned 0 games. Profile library may be private — set Game details to Public."
+            }
+            games = remote.isEmpty ? SampleLibrary.games : remote
+            usingSteamLibrary = !remote.isEmpty
+            try? await accounts.refreshProfile(apiKey: apiKey)
+        } catch {
+            syncError = error.localizedDescription
+        }
+    }
+
+    func restoreSampleLibrary() {
+        games = SampleLibrary.games
+        usingSteamLibrary = false
+        syncError = nil
+    }
 }
 
 enum SampleLibrary {
@@ -69,7 +103,7 @@ enum SampleLibrary {
             accentRed: 0.95,
             accentGreen: 0.55,
             accentBlue: 0.15,
-            subtitle: "Co-op puzzle classic",
+            subtitle: "Sample · replace by syncing Steam",
             playtimeHours: 42.5,
             lastPlayed: "2 days ago",
             tags: ["Puzzle", "Co-op"]
@@ -81,7 +115,7 @@ enum SampleLibrary {
             accentRed: 0.85,
             accentGreen: 0.35,
             accentBlue: 0.12,
-            subtitle: "Orange Box era FPS",
+            subtitle: "Sample · replace by syncing Steam",
             playtimeHours: 28.1,
             lastPlayed: "Yesterday",
             tags: ["FPS", "Story"]
@@ -93,7 +127,7 @@ enum SampleLibrary {
             accentRed: 0.2,
             accentGreen: 0.45,
             accentBlue: 0.25,
-            subtitle: "Open-world RPG",
+            subtitle: "Sample · replace by syncing Steam",
             playtimeHours: 110.0,
             lastPlayed: "5 days ago",
             tags: ["RPG", "Open World"]
@@ -105,7 +139,7 @@ enum SampleLibrary {
             accentRed: 0.55,
             accentGreen: 0.35,
             accentBlue: 0.15,
-            subtitle: "FromSoftware epic",
+            subtitle: "Sample · replace by syncing Steam",
             playtimeHours: 67.3,
             lastPlayed: "Last week",
             tags: ["Action", "RPG"]
@@ -117,58 +151,10 @@ enum SampleLibrary {
             accentRed: 0.7,
             accentGreen: 0.15,
             accentBlue: 0.2,
-            subtitle: "Roguelike dungeon crawl",
+            subtitle: "Sample · replace by syncing Steam",
             playtimeHours: 33.0,
             lastPlayed: "3 days ago",
             tags: ["Roguelike", "Action"]
-        ),
-        Game(
-            id: "812140",
-            title: "Assassin's Creed Odyssey",
-            store: .other,
-            accentRed: 0.15,
-            accentGreen: 0.45,
-            accentBlue: 0.7,
-            subtitle: "Installed via store bridge",
-            playtimeHours: 19.4,
-            lastPlayed: "2 weeks ago",
-            tags: ["Action", "Open World"]
-        ),
-        Game(
-            id: "gog-witcher2",
-            title: "The Witcher 2",
-            store: .gog,
-            accentRed: 0.45,
-            accentGreen: 0.2,
-            accentBlue: 0.55,
-            subtitle: "GOG library entry",
-            playtimeHours: 14.2,
-            lastPlayed: "Never on this device",
-            tags: ["RPG"]
-        ),
-        Game(
-            id: "epic-control",
-            title: "Control",
-            store: .epic,
-            accentRed: 0.25,
-            accentGreen: 0.55,
-            accentBlue: 0.85,
-            subtitle: "Epic Games library",
-            playtimeHours: 8.0,
-            lastPlayed: "Never on this device",
-            tags: ["Action", "Third-person"]
-        ),
-        Game(
-            id: "xbox-forza",
-            title: "Forza Horizon 5",
-            store: .xbox,
-            accentRed: 0.1,
-            accentGreen: 0.65,
-            accentBlue: 0.35,
-            subtitle: "Xbox / PC Game Pass title",
-            playtimeHours: 22.7,
-            lastPlayed: "Last month",
-            tags: ["Racing"]
         ),
     ]
 }

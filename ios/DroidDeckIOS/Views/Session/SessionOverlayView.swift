@@ -21,7 +21,13 @@ struct SessionOverlayView: View {
                     .foregroundStyle(.white)
                 Text(session.mode == .experimentalArmed ? "Experimental path armed" : "Session overlay demo")
                     .foregroundStyle(DeckTheme.steam)
-                if let report = session.lastRuntimeReport {
+                if let launch = session.launchMessage {
+                    Text(launch)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(DeckTheme.muted)
+                        .padding(.horizontal, 24)
+                } else if let report = session.lastRuntimeReport {
                     Text(report.message)
                         .font(.footnote)
                         .multilineTextAlignment(.center)

@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct MoreView: View {
+    @EnvironmentObject private var appModel: AppModel
+
     var body: some View {
         NavigationStack {
             List {
-                Section("Stores") {
-                    NavigationLink("Steam / GOG / Epic / Xbox") {
-                        StoresView()
+                Section("Accounts") {
+                    NavigationLink("Steam & stores") {
+                        AccountsView()
                     }
                 }
 
@@ -17,19 +19,22 @@ struct MoreView: View {
                     NavigationLink("Settings") {
                         SettingsView()
                     }
-                    NavigationLink("Build & install (jb)") {
+                    NavigationLink("Get IPA / install") {
                         SideloadHelpView()
+                    }
+                    Button("Replay setup wizard") {
+                        appModel.didCompleteOnboarding = false
                     }
                 }
 
                 Section("Upstream") {
                     Link("DroidDeck Android \(PortVersion.current)", destination: DeckLinks.androidRelease)
+                    Link("Steam Web API key", destination: DeckLinks.steamAPIKey)
                     Link("Source (GPL-3.0)", destination: DeckLinks.upstream)
-                    Link("droid-deck.dev", destination: DeckLinks.site)
                 }
 
                 Section("About") {
-                    Text("Community iOS sideload shell inspired by DroidDeck’s launcher. Not affiliated with Valve or Apple. Not a conversion of the Android APK.")
+                    Text("Jailbreak-oriented DroidDeck iOS funnel: sign in, sync library, download, play via Steam Link today. On-device Proton is a later runtime milestone.")
                         .font(.footnote)
                         .foregroundStyle(DeckTheme.muted)
                 }

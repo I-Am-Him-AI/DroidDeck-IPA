@@ -2,7 +2,8 @@ import SwiftUI
 
 struct LibraryView: View {
     @EnvironmentObject private var library: LibraryStore
-    @EnvironmentObject private var session: SessionController
+    @EnvironmentObject private var accounts: AccountStore
+    @EnvironmentObject private var downloads: DownloadManager
 
     private let columns = [
         GridItem(.adaptive(minimum: 150, maximum: 200), spacing: 14),
@@ -15,6 +16,11 @@ struct LibraryView: View {
                     header
                     storeChips
                     searchField
+                    if let error = library.syncError {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(DeckTheme.danger)
+                    }
                     LazyVGrid(columns: columns, spacing: 14) {
                         ForEach(library.filtered) { game in
                             NavigationLink(value: game) {
@@ -22,6 +28,13 @@ struct LibraryView: View {
                                     game: game,
                                     isFavorite: library.favorites.contains(game.id)
                                 )
+                                .overlay(alignment: .bottomTrailing) {
+                                    if downloads.isInstalled(game.id) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(DeckTheme.success)
+                                            .padding(8)
+                                    }
+                                }
                             }
                             .buttonStyle(.plain)
                         }
@@ -46,6 +59,14 @@ struct LibraryView: View {
                             .foregroundStyle(DeckTheme.steam)
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await library.syncSteamLibrary(accounts: accounts) }
+                    } label: {
+                        Image(systemName: library.isSyncing ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
+                    }
+                    .disabled(library.isSyncing)
+                }
             }
         }
     }
@@ -55,9 +76,13 @@ struct LibraryView: View {
             Text("Library")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text("\(library.filtered.count) games · sample catalog for the sideload shell")
-                .font(.subheadline)
-                .foregroundStyle(DeckTheme.muted)
+            Text(
+                library.usingSteamLibrary
+                    ? "\(library.filtered.count) Steam games · \(accounts.personaName ?? "signed in")"
+                    : "\(library.filtered.count) games · sample until you sync Steam"
+            )
+            .font(.subheadline)
+            .foregroundStyle(DeckTheme.muted)
         }
     }
 

@@ -1,27 +1,18 @@
-# Jailbreak-only architecture
+# Funnel architecture (jailbreak iOS)
 
-## Decision
+## Product promise for this milestone
 
-Target **already jailbroken / privileged** iPhones first. Stock App Store / free sideload cannot host DroidDeck’s on-device stack.
+Rooted/jailbroken phone → install IPA → log into Steam → see games → download → play.
 
-## Milestone map
+## Implementation
 
-1. **Launcher + jb gate + JIT probe** (this repo now)  
-2. **Userspace bootstrap** under rootless paths (`/var/jb/...`)  
-3. **JIT translator** (FEX-class or equivalent) once RWX is stable  
-4. **Graphics** — Vulkan games via MoltenVK or a custom Metal compositor  
-5. **Steam + Proton session** — only after 2–4  
+- **OnboardingFlowView** — jb gate, IPA URL, Steam OpenID + API key  
+- **AccountStore + SteamAPI** — OpenID (`droiddeck://`), GetOwnedGames / GetPlayerSummaries  
+- **DownloadManager** — queue, progress, install markers (depot/Proton payload not packaged yet)  
+- **Play** — `steam://rungameid/{appid}` or Steam Link; jb experimental arm for future runtime  
 
-## Entitlements
+## Still required for Android-parity play
 
-See `ios/DroidDeckIOS/DroidDeckIOS.entitlements`. Critical for later translation work: `dynamic-codesigning` and related debugger / no-sandbox keys. These are for jb toolchains, not App Store distribution.
+Userspace bootstrap → FEX JIT → Metal/MoltenVK → Steam/Proton session host.
 
-## What we will not ship
-
-- Jailbreak exploits or “tap to jailbreak” flows  
-- Fake claims that Proton already runs  
-- APK→IPA converters  
-
-## Upstream
-
-Android reference: [Droid-Deck/DroidDeck](https://github.com/Droid-Deck/DroidDeck) `0.8.0085`, GPL-3.0.
+Until then, **Play** is Remote Play / Steam Link class, not on-device Proton.

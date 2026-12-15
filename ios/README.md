@@ -1,4 +1,4 @@
-# DroidDeck iOS — jailbreak build
+# DroidDeck iOS — jailbreak funnel build
 
 ```bash
 brew install xcodegen
@@ -6,8 +6,8 @@ brew install xcodegen
 open DroidDeckIOS.xcodeproj
 ```
 
-- Entitlements: `DroidDeckIOS/DroidDeckIOS.entitlements`  
-- Packaging notes: `packaging/README.md`  
-- In-app: More → Jailbreak  
+URL scheme: `droiddeck://` (Steam OpenID return).  
+Entitlements: `DroidDeckIOS/DroidDeckIOS.entitlements`  
+Packaging: `packaging/README.md`
 
-Stock Xcode free signing will not keep JIT entitlements. Use your jailbreak/TrollStore signing path.
+Flow: Setup → Steam login + API key → Library sync → Download → Play (Steam Link).

@@ -11,6 +11,9 @@ struct RootTabView: View {
                 LibraryView()
                     .tabItem { Label("Library", systemImage: "square.grid.2x2.fill") }
 
+                DownloadsView()
+                    .tabItem { Label("Downloads", systemImage: "arrow.down.circle.fill") }
+
                 DesktopView()
                     .tabItem { Label("Desktop", systemImage: "desktopcomputer") }
 
@@ -28,7 +31,7 @@ struct RootTabView: View {
         .sheet(isPresented: $session.showCapabilitySheet) {
             if let game = session.activeGame {
                 PlayCapabilitySheet(game: game)
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.large, .medium])
             }
         }
     }

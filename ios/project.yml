@@ -32,7 +32,5 @@ targets:
         CODE_SIGN_ENTITLEMENTS: DroidDeckIOS/DroidDeckIOS.entitlements
         CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION: YES
         INFOPLIST_FILE: DroidDeckIOS/Info.plist
-    info:
-      path: DroidDeckIOS/Info.plist
-      properties:
-        CFBundleDisplayName: DroidDeck
+        # Do not use target `info:` — XcodeGen regenerates Info.plist and
+        # wipes CFBundleShortVersionString / URL schemes back to defaults.

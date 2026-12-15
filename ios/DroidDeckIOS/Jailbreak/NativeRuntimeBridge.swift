@@ -1,9 +1,9 @@
 import Foundation
 import UIKit
 
-/// Bridges DroidDeck → Madeira / iDeck for on-device (native) Windows game play.
-/// Madeira = FEX + Wine + DXMT/Metal. iDeck = DroidDeck-inspired Steam Big Picture on Madeira.
-/// We do not vendor that multi‑hundred‑MB stack into this IPA; we detect and open it.
+/// Bridges DroidDeck → Madeira / iDeck for on-device Windows game play.
+/// Steam → iDeck (Big Picture) first, else Madeira.
+/// Other stores → Madeira first (add Windows EXE / non-Steam), else iDeck.
 @MainActor
 final class NativeRuntimeBridge: ObservableObject {
     @Published private(set) var madeiraInstalled = false
@@ -13,8 +13,6 @@ final class NativeRuntimeBridge: ObservableObject {
 
     static let madeiraReleases = URL(string: "https://github.com/willfaust/Madeira/releases")!
     static let iDeckReleases = URL(string: "https://github.com/kuscholar/iDeck/releases")!
-    static let madeiraRepo = URL(string: "https://github.com/willfaust/Madeira")!
-    static let iDeckRepo = URL(string: "https://github.com/kuscholar/iDeck")!
 
     private let madeiraScheme = URL(string: "madeira://")!
     private let iDeckScheme = URL(string: "madeira-steamui://")!
@@ -33,49 +31,87 @@ final class NativeRuntimeBridge: ObservableObject {
     var statusLine: String {
         refresh()
         if iDeckInstalled && madeiraInstalled {
-            return "iDeck + Madeira detected"
+            return "Ready: iDeck + Madeira"
         }
-        if iDeckInstalled { return "iDeck detected (Madeira-powered Steam UI)" }
-        if madeiraInstalled { return "Madeira detected (FEX + Wine + Metal)" }
-        return "No Madeira/iDeck IPA installed yet"
+        if iDeckInstalled { return "Ready: iDeck (Steam native)" }
+        if madeiraInstalled { return "Ready: Madeira (PC games native)" }
+        return "Install iDeck (Steam) and/or Madeira (all stores)"
     }
 
-    /// Rooted / TrollStore preferred. Native local EXE play goes through Madeira/iDeck.
-    func launchNative(
-        for game: Game,
-        jailbreak: JailbreakEnvironment,
-        preferIDeck: Bool = true
-    ) -> Bool {
+    /// Best native target for this storefront.
+    func preferredNative(for store: Game.Storefront) -> NativeTarget {
+        switch store {
+        case .steam:
+            if iDeckInstalled { return .iDeck }
+            if madeiraInstalled { return .madeira }
+            return .needsInstall(preferIDeck: true)
+        default:
+            if madeiraInstalled { return .madeira }
+            if iDeckInstalled { return .iDeck }
+            return .needsInstall(preferIDeck: false)
+        }
+    }
+
+    enum NativeTarget {
+        case iDeck
+        case madeira
+        case needsInstall(preferIDeck: Bool)
+    }
+
+    /// Steam works via iDeck/Madeira + JIT. Other stores via Madeira (EXE on device) or iDeck as non-Steam.
+    /// TrollStore/root recommended; Madeira/iDeck themselves can run with StikJIT without a full jb.
+    func launchNative(for game: Game, jailbreak: JailbreakEnvironment) -> Bool {
         refresh()
-        guard jailbreak.experimentalRuntimeUnlocked else {
-            lastMessage = "Native play is jailbreak / TrollStore only in DroidDeck. Use Remote Play, or root and install Madeira/iDeck with TrollStore."
+
+        // Soft gate: warn if neither jb nor a native runtime is present.
+        if !jailbreak.experimentalRuntimeUnlocked && !anyNativeRuntimeInstalled {
+            lastMessage = "For Steam native: install iDeck IPA + enable JIT (StikDebug). TrollStore/root recommended. Or use Remote Play."
             return false
         }
 
-        if preferIDeck, iDeckInstalled {
+        switch preferredNative(for: game.store) {
+        case .iDeck:
             UIApplication.shared.open(iDeckScheme)
-            lastMessage = "Opened iDeck for \(game.title). Enable JIT there, then launch from Steam Big Picture / library."
+            if game.store == .steam {
+                lastMessage = "iDeck opened — enable JIT, Launch Steam Big Picture, then start \(game.title) (app \(game.id))."
+            } else {
+                lastMessage = "iDeck opened — add \(game.title) (\(game.store.rawValue)) as a non-Steam game in Steam, or install Madeira for direct EXE play."
+            }
             return true
-        }
-        if madeiraInstalled {
-            UIApplication.shared.open(madeiraScheme)
-            lastMessage = "Opened Madeira for \(game.title). Enable JIT (StikDebug/StikJIT), then start the Windows game on-device."
-            return true
-        }
-        if iDeckInstalled {
-            UIApplication.shared.open(iDeckScheme)
-            lastMessage = "Opened iDeck for \(game.title)."
-            return true
-        }
 
-        lastMessage = "Install iDeck or Madeira (TrollStore on rooted phones), enable JIT, then return here."
-        return false
+        case .madeira:
+            UIApplication.shared.open(madeiraScheme)
+            if game.store == .steam {
+                lastMessage = "Madeira opened — Sign in to Steam in Madeira, enable JIT, then install/play \(game.title)."
+            } else {
+                lastMessage = "Madeira opened — copy the \(game.store.rawValue) Windows install into Madeira’s wine drive_c (Files app), then add the .exe. JIT required."
+            }
+            return true
+
+        case .needsInstall(let preferIDeck):
+            openInstallPage(preferIDeck: preferIDeck)
+            if game.store == .steam {
+                lastMessage = "Steam native needs iDeck (recommended) or Madeira. Download the IPA, TrollStore/sideload, enable JIT, then Play again."
+            } else {
+                lastMessage = "\(game.store.rawValue) native needs Madeira. Install its IPA, enable JIT, add the Windows game folder."
+            }
+            return false
+        }
     }
 
     func openInstallPage(preferIDeck: Bool) {
         UIApplication.shared.open(preferIDeck ? Self.iDeckReleases : Self.madeiraReleases)
-        lastMessage = preferIDeck
-            ? "Download iDeck IPA — DroidDeck-style Steam on Madeira’s native runtime."
-            : "Download Madeira IPA — FEX + Wine + DXMT on-device."
+    }
+
+    func primaryNativeButtonTitle(for store: Game.Storefront) -> String {
+        refresh()
+        switch preferredNative(for: store) {
+        case .iDeck:
+            return store == .steam ? "Play on device (iDeck / Steam)" : "Open iDeck (add as non-Steam)"
+        case .madeira:
+            return store == .steam ? "Play on device (Madeira / Steam)" : "Play on device (Madeira)"
+        case .needsInstall(let preferIDeck):
+            return preferIDeck ? "Get iDeck for Steam native" : "Get Madeira for native \(store.rawValue)"
+        }
     }
 }

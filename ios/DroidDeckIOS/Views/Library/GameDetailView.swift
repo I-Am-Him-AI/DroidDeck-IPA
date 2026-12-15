@@ -6,6 +6,7 @@ struct GameDetailView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
     @EnvironmentObject private var runtime: LocalRuntimeStore
+    @EnvironmentObject private var native: NativeRuntimeBridge
     let game: Game
 
     var body: some View {
@@ -92,6 +93,25 @@ struct GameDetailView: View {
                             .stroke(DeckTheme.border, lineWidth: 1)
                             .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
                     )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                _ = native.launchNative(for: game, jailbreak: jailbreak)
+            } label: {
+                Label(
+                    game.store == .steam ? "Play on device (Steam / iDeck)" : "Play on device (Madeira)",
+                    systemImage: "cpu"
+                )
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(DeckTheme.steam)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(DeckTheme.border, lineWidth: 1)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
+                )
             }
             .buttonStyle(.plain)
 

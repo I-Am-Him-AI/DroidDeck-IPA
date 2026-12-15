@@ -90,25 +90,24 @@ enum ExperimentalRuntime {
         env: JailbreakEnvironment,
         native: NativeRuntimeBridge
     ) -> LaunchReport {
-        guard env.experimentalRuntimeUnlocked else {
-            return LaunchReport(
-                allowed: false,
-                title: "Rooted only",
-                message: "Native Madeira/iDeck handoff is gated to jailbreak/TrollStore in DroidDeck."
-            )
-        }
         native.refresh()
         if native.anyNativeRuntimeInstalled {
+            let steamHint = game.store == .steam
+                ? "Steam: use iDeck Big Picture or Madeira’s Steam sign-in after JIT."
+                : "\(game.store.rawValue): use Madeira and add the Windows .exe (or non-Steam in iDeck)."
             return LaunchReport(
                 allowed: true,
                 title: "Open native runtime",
-                message: "\(native.statusLine). Launch \(game.title) inside Madeira/iDeck after JIT is green."
+                message: "\(native.statusLine). \(steamHint)"
             )
         }
+        let jbNote = env.experimentalRuntimeUnlocked
+            ? "TrollStore install recommended."
+            : "Sideload + StikJIT works for Madeira/iDeck; TrollStore/root is more reliable."
         return LaunchReport(
             allowed: false,
-            title: "Install Madeira or iDeck",
-            message: "Sideload/TrollStore the Madeira or iDeck IPA (links in Native Play). Those apps contain FEX+Wine+Metal — this IPA keeps remote play and the handoff."
+            title: game.store == .steam ? "Install iDeck for Steam" : "Install Madeira",
+            message: "\(jbNote) Get iDeck (Steam) or Madeira (all stores) IPA, enable JIT, then Play again."
         )
     }
 }

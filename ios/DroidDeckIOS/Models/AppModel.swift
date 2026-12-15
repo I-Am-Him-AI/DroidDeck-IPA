@@ -11,7 +11,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Public placeholder until you publish a real IPA/release asset.
-    static let defaultIPAURL = "https://github.com/Droid-Deck/DroidDeck/releases"
+    static let defaultIPAURL = "https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases"
 
     private static let onboardingKey = "dd_onboarding_done"
     private static let ipaURLKey = "dd_ipa_release_url"

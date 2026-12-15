@@ -2,7 +2,11 @@
 
 The app **runs on iPhone**. A Mac (or a cloud Mac) is only needed to **compile** the IPA once.
 
-Pick **one** path below.
+**Already set up for you:** private repo https://github.com/I-Am-Him-AI/DroidDeck-IPA  
+**Download the IPA:** https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.2.0-jb  
+(Actions → Artifacts also has `DroidDeck-ipa` on each successful build.)
+
+Pick **one** path below if you need to rebuild.
 
 ---
 

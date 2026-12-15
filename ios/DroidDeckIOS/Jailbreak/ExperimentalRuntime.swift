@@ -30,11 +30,11 @@ enum ExperimentalRuntime {
             case .jailbreakGate:
                 return "Rooted/jb only for local play."
             case .localHost:
-                return "On-device folders + stub runtime; local session UI runs on phone."
+                return "On-device folders + stub + ARM64 JIT/RWX smoke; interactive local session."
             case .userspace:
                 return "Full Linux userland pack — next."
             case .translator:
-                return "FEX-class JIT once RWX is stable."
+                return "FEX-class JIT once RWX stays green on device."
             case .graphics:
                 return "Metal / MoltenVK compositor."
             case .steam:

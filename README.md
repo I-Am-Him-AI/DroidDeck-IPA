@@ -34,6 +34,8 @@ Short version:
 3. Download the **DroidDeck-ipa** artifact
 4. Install on a **jailbroken** iPhone with TrollStore (or your jb installer)
 
+Latest prebuilt: [v0.3.1-jb release](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.3.1-jb) (`DroidDeck.ipa`).
+
 Or rent/borrow a Mac and use Xcode (same doc, Path B).
 
 ## User flow in the app

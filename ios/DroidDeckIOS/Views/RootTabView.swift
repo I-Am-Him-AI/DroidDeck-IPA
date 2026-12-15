@@ -1,0 +1,34 @@
+import SwiftUI
+
+struct RootTabView: View {
+    @EnvironmentObject private var session: SessionController
+
+    var body: some View {
+        ZStack {
+            DeckTheme.background.ignoresSafeArea()
+
+            TabView {
+                LibraryView()
+                    .tabItem { Label("Library", systemImage: "square.grid.2x2.fill") }
+
+                DesktopView()
+                    .tabItem { Label("Desktop", systemImage: "desktopcomputer") }
+
+                MoreView()
+                    .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }
+            }
+
+            if session.mode == .remotePlayHint, let game = session.activeGame {
+                SessionOverlayView(game: game)
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+        }
+        .sheet(isPresented: $session.showCapabilitySheet) {
+            if let game = session.activeGame {
+                PlayCapabilitySheet(game: game)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+}

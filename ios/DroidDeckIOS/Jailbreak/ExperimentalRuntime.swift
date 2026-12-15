@@ -12,12 +12,12 @@ enum ExperimentalRuntime {
 
         var id: String { rawValue }
 
-        func ready(runtime: LocalRuntimeStore) -> Bool {
+        func ready(bootstrapped: Bool) -> Bool {
             switch self {
             case .launcher, .jailbreakGate:
                 return true
             case .localHost:
-                return runtime.bootstrapped
+                return bootstrapped
             default:
                 return false
             }

@@ -54,8 +54,8 @@ struct JailbreakView: View {
             Section("Roadmap") {
                 ForEach(ExperimentalRuntime.Stage.allCases) { stage in
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: stage.ready(runtime: runtime) ? "checkmark.circle.fill" : "circle.dotted")
-                            .foregroundStyle(stage.ready(runtime: runtime) ? DeckTheme.success : DeckTheme.muted)
+                        Image(systemName: stage.ready(bootstrapped: runtime.bootstrapped) ? "checkmark.circle.fill" : "circle.dotted")
+                            .foregroundStyle(stage.ready(bootstrapped: runtime.bootstrapped) ? DeckTheme.success : DeckTheme.muted)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stage.rawValue)
                                 .font(.subheadline.weight(.semibold))

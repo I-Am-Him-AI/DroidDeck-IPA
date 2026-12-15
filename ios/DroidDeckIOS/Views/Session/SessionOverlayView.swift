@@ -19,7 +19,7 @@ struct SessionOverlayView: View {
                 Text(game.title)
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
-                Text(session.mode == .experimentalArmed ? "Experimental path armed" : "Session overlay demo")
+                Text(session.mode == .remotePlay ? "Remote Steam Link session" : "Session overlay")
                     .foregroundStyle(DeckTheme.steam)
                 if let launch = session.launchMessage {
                     Text(launch)

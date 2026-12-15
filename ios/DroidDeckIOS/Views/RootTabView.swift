@@ -15,7 +15,7 @@ struct RootTabView: View {
                     .tabItem { Label("Downloads", systemImage: "arrow.down.circle.fill") }
 
                 DesktopView()
-                    .tabItem { Label("Desktop", systemImage: "desktopcomputer") }
+                    .tabItem { Label("Remote Play", systemImage: "play.rectangle.fill") }
 
                 MoreView()
                     .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }

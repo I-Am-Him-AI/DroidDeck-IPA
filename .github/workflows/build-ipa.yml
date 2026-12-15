@@ -39,8 +39,8 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -derivedDataPath build/DerivedData \
-            MARKETING_VERSION=0.6.0 \
-            CURRENT_PROJECT_VERSION=9 \
+            MARKETING_VERSION=0.7.0 \
+            CURRENT_PROJECT_VERSION=10 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \

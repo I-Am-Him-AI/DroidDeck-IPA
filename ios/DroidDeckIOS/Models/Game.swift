@@ -126,16 +126,10 @@ final class LibraryStore: ObservableObject {
         var merged: [Game] = []
         merged.append(contentsOf: usingSteamLibrary ? steamGames : SampleLibrary.steamSamples)
 
-        guard let accounts else {
-            games = dedupe(merged)
-            return
-        }
-
-        // Always show a shelf for every Android-parity store once linked (or Custom always available).
+        // Every Android storefront shelf is always available for remote play.
         for store in Game.Storefront.allCases where store != .steam {
-            if accounts.isLinked(store) {
-                merged.append(contentsOf: SampleLibrary.shelf(for: store, accountLabel: accounts.displayName(for: store)))
-            }
+            let label = accounts?.displayName(for: store) ?? store.rawValue
+            merged.append(contentsOf: SampleLibrary.shelf(for: store, accountLabel: label))
         }
 
         games = dedupe(merged)

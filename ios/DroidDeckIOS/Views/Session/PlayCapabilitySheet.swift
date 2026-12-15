@@ -25,59 +25,62 @@ struct PlayCapabilitySheet: View {
                             .foregroundStyle(game.store.dotColor)
                     }
 
-                    Text(game.store.playBlurb)
+                    Text("Remote play ready for \(game.store.rawValue). \(game.store.playBlurb)")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Button { session.launchDefaultRemote(for: game) } label: {
+                    Button {
+                        session.launchDefaultRemote(for: game)
+                    } label: {
                         labelButton(primaryTitle, systemImage: primaryIcon, filled: true)
                     }
                     .buttonStyle(.plain)
 
+                    // Every store can use either streamer as a fallback.
                     Button { session.launchSteamLink(for: game) } label: {
                         labelButton("Steam Link", systemImage: "play.rectangle.fill", filled: false)
                     }
                     .buttonStyle(.plain)
 
                     Button { session.launchMoonlight(for: game) } label: {
-                        labelButton("Moonlight (PC desktop)", systemImage: "desktopcomputer", filled: false)
+                        labelButton("Moonlight (PC)", systemImage: "desktopcomputer", filled: false)
                     }
                     .buttonStyle(.plain)
 
-                    if game.store == .xbox {
-                        Button { session.launchXboxCloud(for: game) } label: {
-                            labelButton("Xbox Cloud Gaming", systemImage: "cloud.fill", filled: false)
-                        }
-                        .buttonStyle(.plain)
+                    Button { session.launchXboxCloud(for: game) } label: {
+                        labelButton("Xbox Cloud Gaming", systemImage: "cloud.fill", filled: false)
                     }
+                    .buttonStyle(.plain)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        tip("No controller → on-screen controls in Steam Link / Moonlight / Xbox Cloud")
-                        tip("PC must be on (except Xbox Cloud)")
-                        tip("Same store list as Android DroidDeck left filter")
+                        tip("PC on + game installed in \(game.store.rawValue) launcher (skip PC for Xbox Cloud)")
+                        tip("No controller → on-screen controls in Steam Link / Moonlight / Cloud")
+                        tip("Remote Play tab installs Steam Link + Moonlight if missing")
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
 
-                    Button {
-                        Task { await playLocal() }
-                    } label: {
-                        labelButton(busy ? "Starting…" : "Experimental local (jailbreak only)", systemImage: "bolt.fill", filled: false)
+                    DisclosureGroup("Experimental local (jailbreak)") {
+                        Button {
+                            Task { await playLocal() }
+                        } label: {
+                            labelButton(busy ? "Starting…" : "Try local stub", systemImage: "bolt.fill", filled: false)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        if let report = session.lastRuntimeReport, !report.allowed {
+                            Text(report.message)
+                                .font(.footnote)
+                                .foregroundStyle(DeckTheme.danger)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(busy)
-
-                    if let report = session.lastRuntimeReport, !report.allowed {
-                        Text(report.message)
-                            .font(.footnote)
-                            .foregroundStyle(DeckTheme.danger)
-                    }
+                    .foregroundStyle(DeckTheme.muted)
                 }
                 .padding(20)
             }
             .background(DeckTheme.background.ignoresSafeArea())
-            .navigationTitle("Play")
+            .navigationTitle("Remote Play")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -89,9 +92,9 @@ struct PlayCapabilitySheet: View {
 
     private var primaryTitle: String {
         switch game.store.defaultRemote {
-        case .steamLink: return "Play via Steam Link"
-        case .moonlight: return "Play via Moonlight (PC)"
-        case .xboxCloud: return "Play via Xbox Cloud"
+        case .steamLink: return "Start remote play (Steam Link)"
+        case .moonlight: return "Start remote play (Moonlight)"
+        case .xboxCloud: return "Start remote play (Xbox Cloud)"
         }
     }
 

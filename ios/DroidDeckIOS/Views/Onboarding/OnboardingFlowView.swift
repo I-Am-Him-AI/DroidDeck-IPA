@@ -183,11 +183,11 @@ struct OnboardingFlowView: View {
             Text("Sync & play")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("Link Steam / Xbox / Epic / GOG in Accounts. Library shows each store. Play streams: Steam Link, Xbox Cloud, or Moonlight.")
+            Text("All stores are ready for remote play. Remote Play tab installs Steam Link + Moonlight. Library → All filter → any store → Play.")
                 .foregroundStyle(DeckTheme.muted)
-            bullet("Steam Link + Moonlight from the App Store")
-            bullet("PC on for Steam/Epic/GOG; Xbox can use Cloud without a PC")
-            bullet("On-screen controls live in those apps when you have no controller")
+            bullet("Steam Link + Moonlight (App Store)")
+            bullet("PC on with the game installed (Xbox Cloud optional)")
+            bullet("On-screen controls in Steam Link / Moonlight / Cloud")
         }
     }
 

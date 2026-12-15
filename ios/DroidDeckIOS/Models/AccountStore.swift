@@ -38,12 +38,22 @@ final class AccountStore: ObservableObject {
         apiKeyConfigured = KeychainStore.get(account: apiKeyAccount) != nil
         loadLinked()
         migrateLegacyFlags()
+        enableAllStoresForRemotePlay()
+    }
+
+    /// Every Android storefront is available for remote play out of the box.
+    func enableAllStoresForRemotePlay() {
+        for store in Game.Storefront.allCases where store != .steam {
+            if linkedNames[store] == nil {
+                linkedNames[store] = store.rawValue
+            }
+        }
+        saveLinked()
     }
 
     func isLinked(_ store: Game.Storefront) -> Bool {
-        if store == .steam { return isSteamSignedIn }
-        if store == .custom { return true }
-        return linkedNames[store] != nil
+        if store == .steam { return true } // Steam shelf always shown; sync when signed in
+        return linkedNames[store] != nil || store == .custom
     }
 
     func displayName(for store: Game.Storefront) -> String {

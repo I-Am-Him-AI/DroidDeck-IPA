@@ -1,52 +1,47 @@
-# DroidDeck iOS
+# DroidDeck iOS (jailbreak-only)
 
-A **sideloadable iOS app** that mirrors DroidDeck’s launcher (library, game pages, session chrome, stores/settings). Built from scratch in SwiftUI for iPhone — **not** a website, and **not** a conversion of the Android APK.
+Community **jailbreak / privileged-install** fork starter for [DroidDeck](https://github.com/Droid-Deck/DroidDeck) (GPL-3.0). Maintainer permission was given to pursue an iOS fork.
 
-Upstream Android app: [Droid-Deck/DroidDeck](https://github.com/Droid-Deck/DroidDeck) (GPL-3.0), release [0.8.0085](https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085). Maintainers cleared a community iOS fork.
+**This does not jailbreak your iPhone.** It is an app meant to run *after* the device is already unlocked (Dopamine / RootHide / similar) or installed with TrollStore-class privileges.
 
-## Can it be exactly like Android DroidDeck?
+## What works in this milestone
 
-**The launcher UX — yes, that’s what this IPA is for.**  
-**On-device Steam + Proton + Windows games — no, not on stock iOS.**
+| Piece | Status |
+| --- | --- |
+| DroidDeck-style launcher (Library / Desktop / More) | Yes |
+| Jailbreak detection + signal list | Yes |
+| JIT / RWX `mmap` probe | Yes |
+| Entitlements for jb signing (`dynamic-codesigning`, etc.) | Yes |
+| Debian stub for Sileo-style packaging | Stub |
+| Linux userspace / FEX / Proton / Steam on-device | **Not yet** |
 
-Android DroidDeck runs Linux Steam inside proot, then Proton/FEX with Vulkan. Stock iPhone IPAs (including AltStore / Sideloadly sideloads) cannot do that: no nested Linux Steam session, no FEX JIT, Metal instead of Vulkan. Official FAQ: no iPhone version.
+Stock (non-jb) installs can still open the launcher and use **Steam Link** as a fallback.
 
-So this project ships the closest honest product people can sideload today:
+## Why jailbreak first
 
-- DroidDeck-style **Library / Desktop / More** app
-- **Play** explains the platform limit and opens **Steam Link** (stream from a PC, Deck, or Android DroidDeck host)
-- Session overlay demo (performance / touch controls chrome)
+On stock iOS, FEX-style x86 translation cannot get writable+executable memory. Jailbreak (or equivalent) is the first door. After that you still need userspace, a translator, Metal graphics, then Steam/Proton — huge work, done one milestone at a time.
 
-## Build the IPA (Mac required)
-
-Apple only signs iOS apps on macOS with Xcode. This Linux agent cannot emit a finished `.ipa` file.
+## Build (Mac + Xcode)
 
 ```bash
 cd ios
-brew install xcodegen          # once
-chmod +x generate-xcode.sh
+brew install xcodegen
 ./generate-xcode.sh
 open DroidDeckIOS.xcodeproj
 ```
 
-1. **Signing & Capabilities** → your Apple Team  
-2. Destination: **Any iOS Device (arm64)**  
-3. **Product → Archive** → Distribute → Development / Ad Hoc → export IPA  
-4. Install with **AltStore**, **Sideloadly**, or Xcode → Devices  
+Sign with a **jailbreak-capable** pipeline so entitlements in `ios/DroidDeckIOS/DroidDeckIOS.entitlements` survive. Then install via TrollStore or a `.deb` (see `ios/packaging/`).
 
-Free Apple IDs need a re-sign about every 7 days.
+In the app: **More → Jailbreak** → confirm detection and JIT probe.
 
-More detail: [`ios/README.md`](ios/README.md)
-
-## Repo layout
+## Layout
 
 ```
-ios/DroidDeckIOS/   SwiftUI app sources
-ios/project.yml     XcodeGen project
-docs/ARCHITECTURE.md
-LICENSE             GPL-3.0
+ios/DroidDeckIOS/     SwiftUI app + jb probe
+ios/packaging/        jb package notes + debian control stub
+docs/ARCHITECTURE.md  milestone map
 ```
 
 ## License
 
-GPL-3.0. Steam / Proton are Valve trademarks. Not affiliated with Valve or Apple.
+GPL-3.0. Not affiliated with Valve or Apple. Steam/Proton are Valve trademarks.

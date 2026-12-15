@@ -76,7 +76,7 @@ struct GameDetailView: View {
             }
             .buttonStyle(.plain)
 
-            Text("On-device Proton/Steam (Android DroidDeck) is not available on stock iOS. Play opens the sideload path: Steam Link / Remote Play host.")
+            Text("Jailbreak build: Play arms the experimental on-device path when jb + JIT are present. Otherwise use Steam Link. Proton/Steam are not running yet.")
                 .font(.footnote)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +122,7 @@ struct GameDetailView: View {
             Text("About this build")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("This sideloaded iOS app mirrors DroidDeck’s launcher flow (library, game page, session chrome). The Android app’s Linux Steam + Proton runtime cannot ship inside a normal iPhone IPA.")
+            Text("Jailbreak-only community fork of the DroidDeck launcher. Milestone 1 is the jb gate + JIT probe. Userspace, FEX, MoltenVK, and Steam/Proton come next.")
                 .font(.subheadline)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)

@@ -11,10 +11,13 @@ struct MoreView: View {
                 }
 
                 Section("System") {
+                    NavigationLink("Jailbreak") {
+                        JailbreakView()
+                    }
                     NavigationLink("Settings") {
                         SettingsView()
                     }
-                    NavigationLink("Sideload & build IPA") {
+                    NavigationLink("Build & install (jb)") {
                         SideloadHelpView()
                     }
                 }

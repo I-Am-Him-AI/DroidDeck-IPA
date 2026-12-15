@@ -1,30 +1,27 @@
-# DroidDeck on iOS — architecture reality
+# Jailbreak-only architecture
 
-## Goal people ask for
+## Decision
 
-“Exactly like DroidDeck, but an IPA I can sideload.”
+Target **already jailbroken / privileged** iPhones first. Stock App Store / free sideload cannot host DroidDeck’s on-device stack.
 
-## What Android DroidDeck is
+## Milestone map
 
-1. Kotlin Android shell  
-2. proot Linux userland  
-3. Valve ARM64 Steam client  
-4. ARM64 Proton + FEX (JIT) for Windows games  
-5. Vulkan via Turnip/KGSL on Adreno  
+1. **Launcher + jb gate + JIT probe** (this repo now)  
+2. **Userspace bootstrap** under rootless paths (`/var/jb/...`)  
+3. **JIT translator** (FEX-class or equivalent) once RWX is stable  
+4. **Graphics** — Vulkan games via MoltenVK or a custom Metal compositor  
+5. **Steam + Proton session** — only after 2–4  
 
-## What a normal sideloaded IPA can be
+## Entitlements
 
-A SwiftUI (or UIKit) app with the same **launcher UX**, plus optional **streaming** to a host that runs the real stack (PC, Steam Deck, or Android DroidDeck).
+See `ios/DroidDeckIOS/DroidDeckIOS.entitlements`. Critical for later translation work: `dynamic-codesigning` and related debugger / no-sandbox keys. These are for jb toolchains, not App Store distribution.
 
-It **cannot** embed the Android runtime by converting the APK, and stock iOS will not allow FEX JIT + nested Steam/Proton the way Android does.
+## What we will not ship
 
-## This repo’s slice
+- Jailbreak exploits or “tap to jailbreak” flows  
+- Fake claims that Proton already runs  
+- APK→IPA converters  
 
-| Layer | Status |
-| --- | --- |
-| Library / game detail / more / settings | Implemented (SwiftUI) |
-| Session menu chrome | Demo overlay |
-| On-device Proton games | Impossible on stock iOS |
-| Steam Link handoff | Linked from Play |
+## Upstream
 
-Jailbreak-only research still needs a full Metal graphics stack rewrite and is outside normal sideload distribution.
+Android reference: [Droid-Deck/DroidDeck](https://github.com/Droid-Deck/DroidDeck) `0.8.0085`, GPL-3.0.

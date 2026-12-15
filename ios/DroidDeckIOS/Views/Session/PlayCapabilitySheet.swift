@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PlayCapabilitySheet: View {
     @EnvironmentObject private var session: SessionController
+    @EnvironmentObject private var jailbreak: JailbreakEnvironment
     let game: Game
 
     var body: some View {
@@ -12,36 +13,73 @@ struct PlayCapabilitySheet: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
 
-                    Text("Stock iPhone cannot run DroidDeck’s on-device Steam + Proton stack (no FEX JIT, no proot Linux session, Metal instead of Vulkan).")
+                    Text("This fork targets jailbreak / privileged install only for on-device work. Stock iOS stays launcher + Steam Link.")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    statusBanner
+
                     VStack(alignment: .leading, spacing: 10) {
                         capabilityRow(
+                            ok: true,
+                            title: "Launcher UI",
+                            detail: "Library, game page, session chrome"
+                        )
+                        capabilityRow(
+                            ok: jailbreak.experimentalRuntimeUnlocked,
+                            title: "Jailbreak gate",
+                            detail: jailbreak.experimentalRuntimeUnlocked
+                                ? "\(jailbreak.channel.rawValue) — experimental path unlocked"
+                                : "Not detected — install on a jb device or enable developer override"
+                        )
+                        capabilityRow(
+                            ok: jailbreak.jitProbe.writableExecutable,
+                            title: "JIT / RWX probe",
+                            detail: jailbreak.jitProbe.detail
+                        )
+                        capabilityRow(
                             ok: false,
-                            title: "On-device Windows games via Proton",
-                            detail: "Blocked on stock iOS"
-                        )
-                        capabilityRow(
-                            ok: true,
-                            title: "DroidDeck-style launcher UI",
-                            detail: "This IPA — library, game page, session chrome"
-                        )
-                        capabilityRow(
-                            ok: true,
-                            title: "Steam Link / Remote Play",
-                            detail: "Stream from a PC, Deck, or Android DroidDeck host"
+                            title: "Steam + Proton session",
+                            detail: "Not wired yet — next milestones after userspace + FEX + Metal"
                         )
                     }
 
+                    Button {
+                        let report = ExperimentalRuntime.evaluateLaunch(
+                            gameTitle: game.title,
+                            env: jailbreak
+                        )
+                        if report.allowed {
+                            session.armExperimental(report: report)
+                        } else {
+                            session.lastRuntimeReport = report
+                        }
+                    } label: {
+                        labelButton(
+                            jailbreak.experimentalRuntimeUnlocked
+                                ? "Arm experimental on-device path"
+                                : "Try experimental path (needs jailbreak)",
+                            systemImage: "bolt.fill",
+                            filled: true
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    if let report = session.lastRuntimeReport, !report.allowed {
+                        Text(report.message)
+                            .font(.footnote)
+                            .foregroundStyle(DeckTheme.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     Link(destination: DeckLinks.steamLink) {
-                        labelButton("Open Steam Link", systemImage: "play.rectangle.fill", filled: true)
+                        labelButton("Fallback: Open Steam Link", systemImage: "play.rectangle.fill", filled: false)
                     }
 
                     Button {
                         session.beginRemotePlayHint()
                     } label: {
-                        labelButton("Show session overlay demo", systemImage: "rectangle.connected.to.line.below", filled: false)
+                        labelButton("Session overlay demo", systemImage: "rectangle.connected.to.line.below", filled: false)
                     }
                     .buttonStyle(.plain)
                 }
@@ -56,6 +94,31 @@ struct PlayCapabilitySheet: View {
                 }
             }
         }
+    }
+
+    private var statusBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: jailbreak.experimentalRuntimeUnlocked ? "lock.open.fill" : "lock.fill")
+                .foregroundStyle(jailbreak.experimentalRuntimeUnlocked ? DeckTheme.success : DeckTheme.steam)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(jailbreak.experimentalRuntimeUnlocked ? "Jailbreak mode" : "Stock / locked")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                Text(jailbreak.channel.rawValue)
+                    .font(.caption)
+                    .foregroundStyle(DeckTheme.muted)
+            }
+            Spacer()
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(DeckTheme.panel)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(DeckTheme.border, lineWidth: 1)
+        )
     }
 
     private func capabilityRow(ok: Bool, title: String, detail: String) -> some View {

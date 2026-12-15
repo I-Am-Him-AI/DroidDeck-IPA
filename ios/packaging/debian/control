@@ -1,0 +1,10 @@
+Package: app.droiddeck.ios
+Name: DroidDeck
+Depends: firmware (>= 15.0)
+Version: 0.1.0
+Architecture: iphoneos-arm64
+Description: Jailbreak-only DroidDeck iOS experimental shell
+Maintainer: DroidDeck iOS community fork
+Author: DroidDeck iOS community fork
+Section: Games
+Icon: icon.png

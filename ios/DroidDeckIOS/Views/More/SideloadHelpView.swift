@@ -4,23 +4,23 @@ struct SideloadHelpView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Build & sideload this IPA")
+                Text("Jailbreak install")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
 
-                step(1, "Mac + Xcode 16+", "Open ios/ after running ./generate-xcode.sh (needs XcodeGen). Set your Apple Team under Signing.")
-                step(2, "Archive", "Product → Archive → Distribute App → Development or Ad Hoc → export the IPA.")
-                step(3, "Install on iPhone", "AltStore, Sideloadly, or Xcode → Devices. Free Apple IDs resign every 7 days.")
-
-                Text("This environment cannot compile or sign an IPA — Apple requires macOS + Xcode codesign.")
-                    .font(.footnote)
+                Text("On-device experimental features need a phone that is already jailbroken (or TrollStore-privileged). This app does not jailbreak your device.")
                     .foregroundStyle(DeckTheme.muted)
-                    .padding(.top, 4)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                step(1, "Build on a Mac", "cd ios && ./generate-xcode.sh && open DroidDeckIOS.xcodeproj. The target uses DroidDeckIOS.entitlements.")
+                step(2, "Sign for jb", "Stock free-dev signing strips JIT entitlements. Use your bootstrap’s signing path (ldid / TrollStore / rootless package) so dynamic-codesigning sticks.")
+                step(3, "Install", "Ship as IPA via TrollStore or as a .deb for Sileo/Zebra. See ios/packaging/README.md.")
+                step(4, "Verify", "More → Jailbreak. Confirm detection + JIT/RWX probe before expecting experimental Play to arm.")
             }
             .padding(16)
         }
         .background(DeckTheme.background.ignoresSafeArea())
-        .navigationTitle("Sideload")
+        .navigationTitle("Build")
     }
 
     private func step(_ n: Int, _ title: String, _ body: String) -> some View {

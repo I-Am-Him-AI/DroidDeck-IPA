@@ -14,16 +14,24 @@ struct SessionOverlayView: View {
             )
             .ignoresSafeArea()
 
-            VStack {
+            VStack(spacing: 8) {
                 Spacer()
                 Text(game.title)
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
-                Text("Session overlay demo")
-                    .foregroundStyle(DeckTheme.muted)
-                Text("No on-device game process — UI chrome only")
-                    .font(.footnote)
-                    .foregroundStyle(DeckTheme.muted.opacity(0.9))
+                Text(session.mode == .experimentalArmed ? "Experimental path armed" : "Session overlay demo")
+                    .foregroundStyle(DeckTheme.steam)
+                if let report = session.lastRuntimeReport {
+                    Text(report.message)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(DeckTheme.muted)
+                        .padding(.horizontal, 24)
+                } else {
+                    Text("UI chrome only until userspace / FEX land")
+                        .font(.footnote)
+                        .foregroundStyle(DeckTheme.muted.opacity(0.9))
+                }
                 Spacer()
             }
 
@@ -82,7 +90,7 @@ struct SessionOverlayView: View {
             .pickerStyle(.segmented)
 
             Link(destination: DeckLinks.steamLink) {
-                Label("Continue in Steam Link", systemImage: "arrow.up.right.square")
+                Label("Steam Link fallback", systemImage: "arrow.up.right.square")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)

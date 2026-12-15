@@ -28,7 +28,7 @@ export default function HomePage() {
         />
         <SiteHeader />
 
-        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-5 pb-16 pt-28 sm:justify-center sm:px-8 sm:pb-24 sm:pt-24">
+        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 pb-16 pt-24 sm:px-8 sm:pb-24">
           <p className="animate-rise font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-foreground sm:text-6xl md:text-7xl">
             DroidDeck
             <span className="block text-steam">iOS</span>

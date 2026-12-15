@@ -15,7 +15,7 @@ struct DesktopView: View {
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
 
-                    Text("Install these once. Then Library → any store (Steam, Epic, EA, Xbox, …) → Play streams that game from your PC or Xbox Cloud.")
+                    Text("DroidDeck Remote only. Install these once, then Library → any store → Play streams from your PC or Xbox Cloud.")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 

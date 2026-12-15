@@ -13,8 +13,12 @@ final class AppModel: ObservableObject {
     /// Public placeholder until you publish a real IPA/release asset.
     static let defaultIPAURL = "https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases"
 
-    private static let onboardingKey = "dd_onboarding_done"
-    private static let ipaURLKey = "dd_ipa_release_url"
+    private static var onboardingKey: String {
+        "dd_onboarding_done_\(AppFlavor.current.rawValue)"
+    }
+    private static var ipaURLKey: String {
+        "dd_ipa_release_url_\(AppFlavor.current.rawValue)"
+    }
 
     init() {
         didCompleteOnboarding = UserDefaults.standard.bool(forKey: Self.onboardingKey)

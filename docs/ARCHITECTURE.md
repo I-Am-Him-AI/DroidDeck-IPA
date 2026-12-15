@@ -1,18 +1,21 @@
-# Funnel architecture (jailbreak iOS)
+# Dual-IPA architecture
 
-## Product promise for this milestone
+## Products
 
-Rooted/jailbroken phone → install IPA → log into Steam → see games → download → play.
+| Build | Flavor (`DDAppFlavor`) | Install | Play path |
+| --- | --- | --- | --- |
+| DroidDeck Remote | `remote` | Sideload | Steam Link / Moonlight / Xbox Cloud |
+| DroidDeck Native | `native` | TrollStore / jb | iDeck / Madeira URL handoff |
 
-## Implementation
+Shared SwiftUI sources; XcodeGen targets `DroidDeckRemote` and `DroidDeckNative` with separate Info plists, entitlements, and bundle IDs.
 
-- **OnboardingFlowView** — jb gate, IPA URL, Steam OpenID + API key  
-- **AccountStore + SteamAPI** — OpenID (`droiddeck://`), GetOwnedGames / GetPlayerSummaries  
-- **DownloadManager** — queue, progress, install markers (depot/Proton payload not packaged yet)  
-- **Play** — `steam://rungameid/{appid}` or Steam Link; jb experimental arm for future runtime  
+## Shared pieces
 
-## Still required for Android-parity play
+- **OnboardingFlowView** — flavor-specific gate, IPA URL, Steam OpenID + API key  
+- **AccountStore + SteamAPI** — OpenID (`droiddeck-remote://` / `droiddeck-native://`), GetOwnedGames  
+- **Library / stores** — Android-parity store list; Play sheet gated by `AppFlavor.current`  
+- **NativeRuntimeBridge** — Madeira / iDeck detection (Native IPA only)  
 
-Userspace bootstrap → FEX JIT → Metal/MoltenVK → Steam/Proton session host.
+## Not in this repo
 
-Until then, **Play** is Remote Play / Steam Link class, not on-device Proton.
+Embedded FEX/Wine/Proton binaries. Native play is a handoff to Madeira/iDeck IPAs.

@@ -1,26 +1,25 @@
-# Jailbreak packaging notes
+# Packaging — two IPAs
 
-This app is intended for **already jailbroken** (or TrollStore-privileged) devices. It does not include a jailbreak exploit.
+| Artifact | Install path | Entitlements |
+| --- | --- | --- |
+| `DroidDeck-Remote.ipa` | AltStore / Sideloadly / similar | `Entitlements-Remote.plist` (`get-task-allow` only) |
+| `DroidDeck-Native.ipa` | TrollStore / jb toolchain | `DroidDeckIOS.entitlements` (dynamic-codesigning, etc.) |
 
-## Entitlements
+## CI
 
-`DroidDeckIOS/DroidDeckIOS.entitlements` requests:
+`.github/workflows/build-ipa.yml` builds both schemes unsigned and uploads:
 
-- `dynamic-codesigning` — JIT / RWX (needed later for FEX-class translation)
-- `get-task-allow` / debugger-class keys — common on jb tooling builds
-- no-sandbox / platform-application — experimental host privileges
+- `DroidDeck-Remote-ipa`
+- `DroidDeck-Native-ipa`
 
-Stock Xcode + free Apple ID **will not** grant these for App Store or normal 7-day sideload. Sign with a jailbreak toolchain, ldid, or TrollStore-compatible pipeline on a Mac.
+Re-sign Native with your jb/TrollStore pipeline before install. Remote can use a normal free-dev or AltStore signing flow.
 
-## Typical flow (high level)
+## Manual
 
-1. Build the `.app` with Xcode on a Mac (`generate-xcode.sh` → Archive or Debug device build).
-2. Re-sign / inject entitlements with your jb signing method (`ldid`, `ct_bypass`, etc. — use whatever your device’s bootstrap documents).
-3. Install via Sileo/Zebra `.deb`, TrollStore, or your bootstrap’s app installer.
-4. Open **More → Jailbreak** in the app and confirm JIT probe = RWX succeeded.
+```bash
+cd ios && ./generate-xcode.sh
+xcodebuild -project DroidDeckIOS.xcodeproj -scheme DroidDeckRemote ...
+xcodebuild -project DroidDeckIOS.xcodeproj -scheme DroidDeckNative ...
+```
 
-## Debian stub
-
-`debian/control` is a starting point for a rootless `iphoneos-arm64` package. Wire your real payload path (`/var/jb/Applications/DroidDeck.app` or equivalent) when you package a release.
-
-Do **not** ship fake “install jailbreak” buttons or exploit payloads in the app.
+Do **not** ship jailbreak exploits in either app.

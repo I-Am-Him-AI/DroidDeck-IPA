@@ -14,8 +14,16 @@ struct SteamAPIError: LocalizedError {
 }
 
 enum SteamAPI {
-    static let callbackScheme = "droiddeck"
-    static let returnURL = "droiddeck://auth/steam"
+    /// Matches CFBundleURLSchemes in Info-Remote / Info-Native.
+    static var callbackScheme: String {
+        switch AppFlavor.current {
+        case .remote: return "droiddeck-remote"
+        case .native: return "droiddeck-native"
+        }
+    }
+
+    static var returnURL: String { "\(callbackScheme)://auth/steam" }
+    static var realm: String { "\(callbackScheme)://auth" }
 
     static func openIDLoginURL() -> URL {
         var components = URLComponents(string: "https://steamcommunity.com/openid/login")!
@@ -23,7 +31,7 @@ enum SteamAPI {
             URLQueryItem(name: "openid.ns", value: "http://specs.openid.net/auth/2.0"),
             URLQueryItem(name: "openid.mode", value: "checkid_setup"),
             URLQueryItem(name: "openid.return_to", value: returnURL),
-            URLQueryItem(name: "openid.realm", value: "droiddeck://auth"),
+            URLQueryItem(name: "openid.realm", value: realm),
             URLQueryItem(name: "openid.identity", value: "http://specs.openid.net/auth/2.0/identifier_select"),
             URLQueryItem(name: "openid.claimed_id", value: "http://specs.openid.net/auth/2.0/identifier_select"),
         ]

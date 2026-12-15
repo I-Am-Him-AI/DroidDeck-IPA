@@ -1,32 +1,34 @@
-# Native on-device play (Madeira / iDeck)
+# Native IPA — Madeira / iDeck
 
-DroidDeck iOS keeps **Remote Play** for sideload. For **native** Windows games on the phone, we hand off to the stacks the DroidDeck community pointed at:
+**DroidDeck Native** is the rooted/TrollStore IPA. It does **not** stream. It hands off to:
 
 | Project | What it is |
 | --- | --- |
-| [Madeira](https://github.com/willfaust/Madeira) | FEX-Emu + Wine + DXMT/Metal — runs Windows PC games on iOS |
-| [iDeck](https://github.com/kuscholar/iDeck) | DroidDeck-inspired Steam Big Picture UI on top of Madeira |
+| [Madeira](https://github.com/willfaust/Madeira) | FEX-Emu + Wine + DXMT/Metal — Windows PC games on iOS |
+| [iDeck](https://github.com/kuscholar/iDeck) | Steam Big Picture UI on Madeira |
 
-Those runtimes are large GPL projects with their own IPAs. This repo does **not** vendor Wine/FEX binaries (hundreds of MB + Mac toolchains). Instead:
+Those runtimes are separate GPL IPAs. This repo does not vendor Wine/FEX binaries.
 
-1. Keep using DroidDeck for library / multi-store / remote play  
-2. On a **rooted / TrollStore** phone, install Madeira and/or iDeck  
-3. In DroidDeck: **More → Native Play** or Play → **Play natively**
+## Setup
 
-## Rooted setup
+1. Jailbreak or TrollStore-capable device.  
+2. Install **DroidDeck-Native.ipa** with TrollStore.  
+3. Install [iDeck](https://github.com/kuscholar/iDeck/releases) and/or [Madeira](https://github.com/willfaust/Madeira/releases).  
+4. Enable **JIT** (StikDebug / StikJIT).  
+5. Open DroidDeck Native → Native tab → confirm detection → Library → Play.
 
-1. Jailbreak (or TrollStore-capable device).  
-2. Install [iDeck release IPA](https://github.com/kuscholar/iDeck/releases) and/or [Madeira release IPA](https://github.com/willfaust/Madeira/releases) with **TrollStore** (preferred for persistent signing).  
-3. Enable **JIT** (StikDebug / StikJIT — Madeira/iDeck docs).  
-4. Open DroidDeck → Native Play → confirm Madeira/iDeck detected → Open.  
-5. Or Library → game → Play → **Play natively**.
+Steam titles prefer iDeck (`madeira-steamui://`). Other storefronts open Madeira (`madeira://`).
 
-## Requirements (from upstream)
+## Sideload / remote
 
-- Madeira targets **iOS 26+** today; check their README.  
+Use **DroidDeck Remote** instead — Steam Link / Moonlight / Xbox Cloud. Do not expect Native IPA remote buttons; they are not in that build.
+
+## Requirements (upstream)
+
+- Madeira may require a recent iOS — check their README.  
 - JIT is required for FEX.  
-- Game support is experimental — see Madeira Discord / issues.
+- Game support is experimental.
 
 ## Licensing
 
-Madeira and iDeck are **GPL-3.0-or-later**. Respect their licenses when redistributing their IPAs. DroidDeck iOS remains GPL-3.0 and only links out to them.
+Madeira and iDeck are **GPL-3.0-or-later**. DroidDeck iOS remains GPL-3.0 and only links out to them.

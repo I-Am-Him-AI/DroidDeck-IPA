@@ -1,27 +1,38 @@
 # DroidDeck iOS
 
-## Steam on device (priority)
+Two separate IPAs — pick one:
 
-1. Install this IPA  
-2. Install **[iDeck](https://github.com/kuscholar/iDeck/releases)** (or [Madeira](https://github.com/willfaust/Madeira/releases))  
-3. Enable **JIT** (StikDebug) — TrollStore/root recommended  
-4. DroidDeck → Steam game → **Play on device (iDeck / Steam)**  
+| IPA | Device | What Play does |
+| --- | --- | --- |
+| **DroidDeck Remote** | Sideload (AltStore / Sideloadly) | Steam Link / Moonlight / Xbox Cloud |
+| **DroidDeck Native** | Rooted / TrollStore | Opens **iDeck** (Steam) or **Madeira** (other stores) on-device |
 
-iDeck = Steam Big Picture on Madeira’s FEX+Wine+Metal stack.
+## DroidDeck Remote (sideload)
 
-## Other stores on device
+1. Install `DroidDeck-Remote.ipa`
+2. Install Steam Link + Moonlight from the App Store
+3. Sign in → Library → Play → stream from your PC (or Xbox Cloud)
 
-Install **Madeira**, copy the Windows game folder into its `wine/drive_c` (Files app), add the `.exe`. Or add as non-Steam in iDeck.
+## DroidDeck Native (rooted)
 
-## Remote (always works without Madeira)
-
-Steam Link / Moonlight / Xbox Cloud — PC or cloud runs the game.
-
-## IPA
-
-[v0.8.1-steam-native](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.8.1-steam-native)
+1. Jailbreak or use a TrollStore-capable device
+2. Install `DroidDeck-Native.ipa` with **TrollStore**
+3. Install **[iDeck](https://github.com/kuscholar/iDeck/releases)** and/or **[Madeira](https://github.com/willfaust/Madeira/releases)**
+4. Enable **JIT** (StikDebug)
+5. Library → Play → on-device handoff
 
 Guide: [`ios/NATIVE_MADEIRA.md`](ios/NATIVE_MADEIRA.md)
+
+## Build
+
+```bash
+cd ios
+brew install xcodegen
+./generate-xcode.sh
+# Schemes: DroidDeckRemote | DroidDeckNative
+```
+
+GitHub Actions packages both unsigned IPAs on every `ios/**` push.
 
 ## License
 

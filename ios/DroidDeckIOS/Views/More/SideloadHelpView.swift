@@ -3,20 +3,32 @@ import SwiftUI
 struct SideloadHelpView: View {
     @EnvironmentObject private var appModel: AppModel
 
+    private var flavor: AppFlavor { .current }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Download & install the IPA")
+                Text(flavor.isRemote ? "Install DroidDeck Remote" : "Install DroidDeck Native")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
 
-                Text("Jailbreak the phone first (Dopamine / RootHide / etc.), then install this app with TrollStore or a Sileo .deb. This screen does not unlock a device.")
-                    .foregroundStyle(DeckTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    flavor.isRemote
+                        ? "Sideload with AltStore, Sideloadly, or similar. No jailbreak. Pair with Steam Link / Moonlight for streaming."
+                        : "Install with TrollStore on a jailbroken / TrollStore-capable device so entitlements and JIT stick. Then install iDeck / Madeira."
+                )
+                .foregroundStyle(DeckTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
-                step(1, "Get the build", "Use your hosted IPA URL, or build from this repo on a Mac with Xcode + jb signing.")
-                step(2, "Install", "TrollStore / Sileo / Zebra. Entitlements must keep dynamic-codesigning for the JIT probe.")
-                step(3, "Open DroidDeck", "Finish Setup → Steam sign-in → sync → download → play.")
+                if flavor.isRemote {
+                    step(1, "Download Remote IPA", "Grab DroidDeck-Remote.ipa from Releases.")
+                    step(2, "Sideload", "AltStore / Sideloadly — refresh the cert before it expires.")
+                    step(3, "Stream", "Install Steam Link + Moonlight → Library → Play.")
+                } else {
+                    step(1, "Download Native IPA", "Grab DroidDeck-Native.ipa from Releases.")
+                    step(2, "TrollStore", "Install this IPA, then iDeck and/or Madeira. Enable JIT.")
+                    step(3, "Play on device", "Library → Play opens iDeck (Steam) or Madeira.")
+                }
 
                 TextField("IPA / releases URL", text: $appModel.ipaReleaseURL)
                     .textInputAutocapitalization(.never)
@@ -36,7 +48,7 @@ struct SideloadHelpView: View {
             .padding(16)
         }
         .background(DeckTheme.background.ignoresSafeArea())
-        .navigationTitle("Get IPA")
+        .navigationTitle(flavor.isRemote ? "Remote IPA" : "Native IPA")
     }
 
     private func step(_ n: Int, _ title: String, _ body: String) -> some View {

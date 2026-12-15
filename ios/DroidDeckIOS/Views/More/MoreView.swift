@@ -3,6 +3,8 @@ import SwiftUI
 struct MoreView: View {
     @EnvironmentObject private var appModel: AppModel
 
+    private var flavor: AppFlavor { .current }
+
     var body: some View {
         NavigationStack {
             List {
@@ -13,13 +15,15 @@ struct MoreView: View {
                 }
 
                 Section("System") {
-                    NavigationLink("Native Play (rooted)") {
-                        JailbreakView()
+                    if flavor.isNative {
+                        NavigationLink("Native runtime") {
+                            JailbreakView()
+                        }
                     }
                     NavigationLink("Settings") {
                         SettingsView()
                     }
-                    NavigationLink("Get IPA / install") {
+                    NavigationLink(flavor.isRemote ? "Get Remote IPA" : "Get Native IPA") {
                         SideloadHelpView()
                     }
                     Button("Replay setup wizard") {
@@ -29,16 +33,25 @@ struct MoreView: View {
 
                 Section("Upstream") {
                     Link("DroidDeck Android \(PortVersion.current)", destination: DeckLinks.androidRelease)
-                    Link("Madeira (native FEX+Wine)", destination: DeckLinks.madeiraRepo)
-                    Link("iDeck (Steam on Madeira)", destination: DeckLinks.iDeckRepo)
+                    if flavor.isNative {
+                        Link("Madeira (native FEX+Wine)", destination: DeckLinks.madeiraRepo)
+                        Link("iDeck (Steam on Madeira)", destination: DeckLinks.iDeckRepo)
+                    } else {
+                        Link("Steam Link (App Store)", destination: DeckLinks.steamLinkAppStore)
+                        Link("Moonlight (App Store)", destination: DeckLinks.moonlightAppStore)
+                    }
                     Link("Steam Web API key", destination: DeckLinks.steamAPIKey)
                     Link("Source (GPL-3.0)", destination: DeckLinks.upstream)
                 }
 
                 Section("About") {
-                    Text("Remote Play works on sideload. Native on-device Windows games: install Madeira/iDeck (TrollStore on rooted phones) — More → Native Play.")
-                        .font(.footnote)
-                        .foregroundStyle(DeckTheme.muted)
+                    Text(
+                        flavor.isRemote
+                            ? "DroidDeck Remote — sideload-only. Streams via Steam Link / Moonlight / Xbox Cloud. For on-device play, install DroidDeck Native on a rooted/TrollStore device."
+                            : "DroidDeck Native — rooted/TrollStore only. Opens iDeck (Steam) or Madeira (other stores). For PC streaming without jailbreak, install DroidDeck Remote."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(DeckTheme.muted)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -49,5 +62,5 @@ struct MoreView: View {
 }
 
 enum PortVersion {
-    static let current = "0.8.0085"
+    static let current = "0.9.0"
 }

@@ -3,6 +3,8 @@ import SwiftUI
 struct RootTabView: View {
     @EnvironmentObject private var session: SessionController
 
+    private var flavor: AppFlavor { .current }
+
     var body: some View {
         ZStack {
             DeckTheme.background.ignoresSafeArea()
@@ -11,11 +13,16 @@ struct RootTabView: View {
                 LibraryView()
                     .tabItem { Label("Library", systemImage: "square.grid.2x2.fill") }
 
-                DownloadsView()
-                    .tabItem { Label("Downloads", systemImage: "arrow.down.circle.fill") }
+                if flavor.isRemote {
+                    DownloadsView()
+                        .tabItem { Label("Downloads", systemImage: "arrow.down.circle.fill") }
 
-                DesktopView()
-                    .tabItem { Label("Remote Play", systemImage: "play.rectangle.fill") }
+                    DesktopView()
+                        .tabItem { Label("Remote Play", systemImage: "play.rectangle.fill") }
+                } else {
+                    JailbreakView()
+                        .tabItem { Label("Native", systemImage: "cpu") }
+                }
 
                 MoreView()
                     .tabItem { Label("More", systemImage: "ellipsis.circle.fill") }

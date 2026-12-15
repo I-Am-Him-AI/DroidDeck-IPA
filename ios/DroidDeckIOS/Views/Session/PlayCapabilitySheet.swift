@@ -3,17 +3,11 @@ import SwiftUI
 struct PlayCapabilitySheet: View {
     @EnvironmentObject private var session: SessionController
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
-    @EnvironmentObject private var downloads: DownloadManager
-    @EnvironmentObject private var runtime: LocalRuntimeStore
     @EnvironmentObject private var native: NativeRuntimeBridge
     let game: Game
-    @State private var busy = false
     @State private var nativeReport: ExperimentalRuntime.LaunchReport?
 
-    /// Steam native is the priority when iDeck/Madeira is present (or user is rooted).
-    private var nativeFirst: Bool {
-        native.anyNativeRuntimeInstalled || jailbreak.experimentalRuntimeUnlocked
-    }
+    private var flavor: AppFlavor { .current }
 
     var body: some View {
         NavigationStack {
@@ -32,31 +26,20 @@ struct PlayCapabilitySheet: View {
                             .foregroundStyle(game.store.dotColor)
                     }
 
-                    Text(headerBlurb)
+                    Text(flavor.shortBlurb)
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if nativeFirst {
-                        nativeBlock(filledPrimary: true)
-                        remoteBlock(filledPrimary: false)
+                    if flavor.isRemote {
+                        remoteOnlyUI
                     } else {
-                        remoteBlock(filledPrimary: true)
-                        nativeBlock(filledPrimary: false)
+                        nativeOnlyUI
                     }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        tip("Steam native: iDeck IPA → JIT → Steam Big Picture → play \(game.store == .steam ? game.title : "games")")
-                        tip("Other stores native: Madeira IPA → add Windows folder / .exe → JIT")
-                        tip("Remote always available: Steam Link / Moonlight / Xbox Cloud")
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panelElevated))
                 }
                 .padding(20)
             }
             .background(DeckTheme.background.ignoresSafeArea())
-            .navigationTitle("Play")
+            .navigationTitle(flavor.isRemote ? "Remote Play" : "Native Play")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -67,63 +50,16 @@ struct PlayCapabilitySheet: View {
         }
     }
 
-    private var headerBlurb: String {
-        if game.store == .steam {
-            return "Steam: prefer on-device via iDeck/Madeira (works with JIT). Remote Steam Link if you want the PC to run it."
-        }
-        return "\(game.store.rawValue): try Madeira on-device (Windows install on phone), or remote stream from your PC."
-    }
+    // MARK: - Remote IPA
 
-    @ViewBuilder
-    private func nativeBlock(filledPrimary: Bool) -> some View {
+    private var remoteOnlyUI: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(game.store == .steam ? "On-device Steam (iDeck / Madeira)" : "On-device (\(game.store.rawValue) → Madeira)")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
-            Text(native.statusLine)
-                .font(.caption)
-                .foregroundStyle(DeckTheme.steam)
-
-            Button { startNative() } label: {
-                labelButton(
-                    native.primaryNativeButtonTitle(for: game.store),
-                    systemImage: "cpu",
-                    filled: filledPrimary
-                )
-            }
-            .buttonStyle(.plain)
-
-            if !native.anyNativeRuntimeInstalled {
-                HStack(spacing: 12) {
-                    Button("iDeck releases") { native.openInstallPage(preferIDeck: true) }
-                    Button("Madeira releases") { native.openInstallPage(preferIDeck: false) }
-                }
-                .font(.footnote.weight(.semibold))
-            }
-
-            if let nativeReport, !nativeReport.allowed {
-                Text(nativeReport.message)
-                    .font(.footnote)
-                    .foregroundStyle(DeckTheme.danger)
-            }
-            if let msg = native.lastMessage {
-                Text(msg).font(.caption).foregroundStyle(DeckTheme.muted)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
-    }
-
-    @ViewBuilder
-    private func remoteBlock(filledPrimary: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Remote (PC / cloud)")
+            Text("Stream from your PC")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
 
             Button { session.launchDefaultRemote(for: game) } label: {
-                labelButton(remotePrimaryTitle, systemImage: remotePrimaryIcon, filled: filledPrimary)
+                labelButton(remotePrimaryTitle, systemImage: remotePrimaryIcon, filled: true)
             }
             .buttonStyle(.plain)
 
@@ -141,6 +77,60 @@ struct PlayCapabilitySheet: View {
                 labelButton("Xbox Cloud", systemImage: "cloud.fill", filled: false)
             }
             .buttonStyle(.plain)
+
+            tip("No controller → on-screen controls in Steam Link / Moonlight / Cloud")
+            tip("This IPA is sideload-only remote — use DroidDeck Native for on-device play")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
+    }
+
+    // MARK: - Native IPA
+
+    private var nativeOnlyUI: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(game.store == .steam ? "On-device Steam (iDeck / Madeira)" : "On-device via Madeira")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+
+            if !jailbreak.experimentalRuntimeUnlocked {
+                Text("This build requires jailbreak or TrollStore. Root the phone, install iDeck/Madeira with TrollStore, enable JIT.")
+                    .font(.footnote)
+                    .foregroundStyle(DeckTheme.danger)
+            }
+
+            Text(native.statusLine)
+                .font(.caption)
+                .foregroundStyle(DeckTheme.steam)
+
+            Button { startNative() } label: {
+                labelButton(
+                    native.primaryNativeButtonTitle(for: game.store),
+                    systemImage: "cpu",
+                    filled: true
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!jailbreak.experimentalRuntimeUnlocked && !native.anyNativeRuntimeInstalled)
+
+            if !native.anyNativeRuntimeInstalled {
+                Button("Get iDeck (Steam)") { native.openInstallPage(preferIDeck: true) }
+                Button("Get Madeira (all stores)") { native.openInstallPage(preferIDeck: false) }
+            }
+
+            if let nativeReport, !nativeReport.allowed {
+                Text(nativeReport.message)
+                    .font(.footnote)
+                    .foregroundStyle(DeckTheme.danger)
+            }
+            if let msg = native.lastMessage {
+                Text(msg).font(.caption).foregroundStyle(DeckTheme.muted)
+            }
+
+            tip("Steam → iDeck Big Picture after JIT")
+            tip("Other stores → Madeira + Windows .exe folder")
+            tip("This IPA has no remote streaming — use DroidDeck Remote for that")
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,9 +139,9 @@ struct PlayCapabilitySheet: View {
 
     private var remotePrimaryTitle: String {
         switch game.store.defaultRemote {
-        case .steamLink: return "Remote: Steam Link"
-        case .moonlight: return "Remote: Moonlight"
-        case .xboxCloud: return "Remote: Xbox Cloud"
+        case .steamLink: return "Play via Steam Link"
+        case .moonlight: return "Play via Moonlight"
+        case .xboxCloud: return "Play via Xbox Cloud"
         }
     }
 
@@ -167,8 +157,6 @@ struct PlayCapabilitySheet: View {
         let report = ExperimentalRuntime.evaluateNativeMadeira(
             game: game, env: jailbreak, native: native
         )
-        // Allow launch when runtime IPAs are installed even if jb probe is false
-        // (Madeira/iDeck use StikJIT on stock). Still surface the report.
         nativeReport = report
         let opened = native.launchNative(for: game, jailbreak: jailbreak)
         if opened {
@@ -177,8 +165,6 @@ struct PlayCapabilitySheet: View {
             session.activeGame = game
             session.mode = .remotePlay
             session.launchMessage = native.lastMessage
-        } else if !native.anyNativeRuntimeInstalled {
-            session.lastRuntimeReport = report
         }
     }
 

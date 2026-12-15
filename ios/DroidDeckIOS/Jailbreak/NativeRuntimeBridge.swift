@@ -61,11 +61,15 @@ final class NativeRuntimeBridge: ObservableObject {
     /// Steam works via iDeck/Madeira + JIT. Other stores via Madeira (EXE on device) or iDeck as non-Steam.
     /// TrollStore/root recommended; Madeira/iDeck themselves can run with StikJIT without a full jb.
     func launchNative(for game: Game, jailbreak: JailbreakEnvironment) -> Bool {
+        guard AppFlavor.current.isNative else {
+            lastMessage = "On-device play is only in DroidDeck Native (rooted / TrollStore)."
+            return false
+        }
         refresh()
 
         // Soft gate: warn if neither jb nor a native runtime is present.
         if !jailbreak.experimentalRuntimeUnlocked && !anyNativeRuntimeInstalled {
-            lastMessage = "For Steam native: install iDeck IPA + enable JIT (StikDebug). TrollStore/root recommended. Or use Remote Play."
+            lastMessage = "For Steam native: install iDeck IPA + enable JIT (StikDebug). TrollStore/root recommended."
             return false
         }
 

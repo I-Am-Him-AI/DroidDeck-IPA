@@ -48,6 +48,10 @@ final class SessionController: ObservableObject {
     }
 
     func launchDefaultRemote(for game: Game) {
+        guard AppFlavor.current.isRemote else {
+            launchMessage = "Remote streaming is only in DroidDeck Remote."
+            return
+        }
         switch game.store.defaultRemote {
         case .steamLink: launchSteamLink(for: game)
         case .moonlight: launchMoonlight(for: game)
@@ -56,6 +60,10 @@ final class SessionController: ObservableObject {
     }
 
     func launchSteamLink(for game: Game) {
+        guard AppFlavor.current.isRemote else {
+            launchMessage = "Remote streaming is only in DroidDeck Remote."
+            return
+        }
         activeGame = game
         showCapabilitySheet = false
         mode = .remotePlay
@@ -89,6 +97,10 @@ final class SessionController: ObservableObject {
     }
 
     func launchMoonlight(for game: Game) {
+        guard AppFlavor.current.isRemote else {
+            launchMessage = "Remote streaming is only in DroidDeck Remote."
+            return
+        }
         activeGame = game
         showCapabilitySheet = false
         mode = .remotePlay
@@ -104,6 +116,10 @@ final class SessionController: ObservableObject {
     }
 
     func launchXboxCloud(for game: Game) {
+        guard AppFlavor.current.isRemote else {
+            launchMessage = "Remote streaming is only in DroidDeck Remote."
+            return
+        }
         activeGame = game
         showCapabilitySheet = false
         mode = .remotePlay

@@ -67,14 +67,9 @@ struct LibraryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    HStack(spacing: 0) {
-                        Text("DroidDeck")
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(.white)
-                        Text(" iOS")
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(DeckTheme.steam)
-                    }
+                    Text(AppFlavor.current.displayProductName)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.white)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

@@ -80,10 +80,30 @@ struct GameDetailView: View {
             }
             .buttonStyle(.plain)
 
-            Button {
-                session.launchDefaultRemote(for: game)
-            } label: {
-                Label(quickLaunchTitle, systemImage: quickLaunchIcon)
+            if AppFlavor.current.isRemote {
+                Button {
+                    session.launchDefaultRemote(for: game)
+                } label: {
+                    Label(quickLaunchTitle, systemImage: quickLaunchIcon)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(DeckTheme.steam)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .stroke(DeckTheme.border, lineWidth: 1)
+                                .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
+                        )
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    _ = native.launchNative(for: game, jailbreak: jailbreak)
+                } label: {
+                    Label(
+                        game.store == .steam ? "Open iDeck / Madeira" : "Open Madeira",
+                        systemImage: "cpu"
+                    )
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -93,32 +113,18 @@ struct GameDetailView: View {
                             .stroke(DeckTheme.border, lineWidth: 1)
                             .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
                     )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
-            Button {
-                _ = native.launchNative(for: game, jailbreak: jailbreak)
-            } label: {
-                Label(
-                    game.store == .steam ? "Play on device (Steam / iDeck)" : "Play on device (Madeira)",
-                    systemImage: "cpu"
-                )
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .foregroundStyle(DeckTheme.steam)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(DeckTheme.border, lineWidth: 1)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
-                )
-            }
-            .buttonStyle(.plain)
-
-            Text(game.store.playBlurb)
-                .font(.footnote)
-                .foregroundStyle(DeckTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                AppFlavor.current.isRemote
+                    ? "Remote IPA: stream from your PC (Steam Link / Moonlight) or Xbox Cloud."
+                    : "Native IPA: rooted/TrollStore — opens iDeck (Steam) or Madeira (other stores) on-device."
+            )
+            .font(.footnote)
+            .foregroundStyle(DeckTheme.muted)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -184,10 +190,14 @@ struct GameDetailView: View {
             Text("Play paths")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text(game.store.playBlurb + "\n\nFilter stores from the All menu (same list as Android). Experimental on-device Proton is jailbreak-only and not shipped.")
-                .font(.subheadline)
-                .foregroundStyle(DeckTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                AppFlavor.current.isRemote
+                    ? game.store.playBlurb + "\n\nThis build only streams. Filter stores from All. For on-device play, install DroidDeck Native."
+                    : game.store.playBlurb + "\n\nThis build only hands off to iDeck/Madeira. Filter stores from All. For PC streaming, install DroidDeck Remote."
+            )
+            .font(.subheadline)
+            .foregroundStyle(DeckTheme.muted)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -10,10 +10,13 @@ struct OnboardingFlowView: View {
     @State private var apiKeyDraft = ""
     @State private var busy = false
 
+    private var flavor: AppFlavor { .current }
+    private var lastStep: Int { 4 }
+
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 0) {
-                ProgressView(value: Double(step + 1), total: 5)
+                ProgressView(value: Double(step + 1), total: Double(lastStep + 1))
                     .tint(DeckTheme.steam)
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
@@ -21,7 +24,7 @@ struct OnboardingFlowView: View {
                 Group {
                     switch step {
                     case 0: welcomeStep
-                    case 1: jailbreakStep
+                    case 1: flavorGateStep
                     case 2: ipaStep
                     case 3: steamStep
                     default: finishStep
@@ -36,7 +39,7 @@ struct OnboardingFlowView: View {
                             .foregroundStyle(DeckTheme.muted)
                     }
                     Spacer()
-                    Button(step == 4 ? "Enter library" : "Continue") {
+                    Button(step == lastStep ? "Enter library" : "Continue") {
                         Task { await advance() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -55,7 +58,10 @@ struct OnboardingFlowView: View {
     private var canContinue: Bool {
         switch step {
         case 1:
-            return jailbreak.experimentalRuntimeUnlocked
+            if flavor.isNative {
+                return jailbreak.experimentalRuntimeUnlocked
+            }
+            return true
         case 3:
             return accounts.isSteamSignedIn && accounts.apiKeyConfigured
         default:
@@ -65,55 +71,80 @@ struct OnboardingFlowView: View {
 
     private var welcomeStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("DroidDeck")
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+            Text(flavor.displayProductName)
+                .font(.system(size: 32, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text("iOS · jailbreak")
+            Text(flavor.isRemote ? "Sideload · remote play" : "Rooted · native play")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(DeckTheme.steam)
-            Text("After your phone is rooted/jailbroken, this app is the funnel: install the IPA → sign in → sync games → download → play.")
+            Text(flavor.shortBlurb)
                 .foregroundStyle(DeckTheme.muted)
-            bullet("Rooted / jailbroken iPhone required for local on-device play")
-            bullet("Steam login + library sync, then download games onto the phone")
-            bullet("Play locally on device (stub runtime now; FEX/Proton packs next)")
+            if flavor.isRemote {
+                bullet("Install with AltStore, Sideloadly, or similar — no jailbreak")
+                bullet("Steam Link / Moonlight / Xbox Cloud stream from PC or cloud")
+                bullet("Steam login syncs your library; Play opens the remote client")
+            } else {
+                bullet("Jailbreak or TrollStore required")
+                bullet("Install iDeck (Steam) and/or Madeira (other stores)")
+                bullet("Enable JIT, then Play opens the on-device runtime")
+            }
         }
     }
 
-    private var jailbreakStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Confirm jailbreak")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(.white)
-            Text("We look for bootstrap markers and probe JIT/RWX. This app will not jailbreak the phone for you.")
-                .foregroundStyle(DeckTheme.muted)
+    private var flavorGateStep: some View {
+        Group {
+            if flavor.isNative {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Confirm jailbreak")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.white)
+                    Text("Native IPA needs TrollStore or a jailbreak. We probe bootstrap markers and JIT/RWX.")
+                        .foregroundStyle(DeckTheme.muted)
 
-            statusRow(
-                title: jailbreak.isJailbroken ? "Jailbreak signals found" : "No jailbreak detected",
-                ok: jailbreak.isJailbroken
-            )
-            statusRow(
-                title: jailbreak.jitProbe.writableExecutable ? "JIT/RWX available" : "JIT/RWX unavailable",
-                ok: jailbreak.jitProbe.writableExecutable
-            )
-            Text(jailbreak.channel.rawValue)
-                .font(.footnote)
-                .foregroundStyle(DeckTheme.muted)
+                    statusRow(
+                        title: jailbreak.isJailbroken ? "Jailbreak signals found" : "No jailbreak detected",
+                        ok: jailbreak.isJailbroken
+                    )
+                    statusRow(
+                        title: jailbreak.jitProbe.writableExecutable ? "JIT/RWX available" : "JIT/RWX unavailable",
+                        ok: jailbreak.jitProbe.writableExecutable
+                    )
+                    Text(jailbreak.channel.rawValue)
+                        .font(.footnote)
+                        .foregroundStyle(DeckTheme.muted)
 
-            Toggle("Developer override (UI testing only)", isOn: $jailbreak.forceDeveloperOverride)
-                .tint(DeckTheme.steam)
+                    Toggle("Developer override (UI testing only)", isOn: $jailbreak.forceDeveloperOverride)
+                        .tint(DeckTheme.steam)
 
-            Button("Re-scan") { jailbreak.refresh() }
-                .foregroundStyle(DeckTheme.steam)
+                    Button("Re-scan") { jailbreak.refresh() }
+                        .foregroundStyle(DeckTheme.steam)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Remote play ready")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.white)
+                    Text("This IPA is for stock / sideloaded devices. No jailbreak check.")
+                        .foregroundStyle(DeckTheme.muted)
+                    bullet("PC awake with the game installed (or use Xbox Cloud)")
+                    bullet("Install Steam Link and Moonlight from the App Store")
+                    bullet("Same Wi‑Fi as the PC, or Remote Play Anywhere / Sunshine WAN")
+                }
+            }
         }
     }
 
     private var ipaStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Get the IPA")
+            Text(flavor.isRemote ? "Sideload this IPA" : "Install with TrollStore")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("Build or download the jailbreak-signed IPA, then install with TrollStore / Sileo. You’re already in the app if install worked.")
-                .foregroundStyle(DeckTheme.muted)
+            Text(
+                flavor.isRemote
+                    ? "Use AltStore, Sideloadly, or Scarlet. You’re already in the app if install worked."
+                    : "Prefer TrollStore on a rooted device so entitlements and JIT stick. You’re already in if install worked."
+            )
+            .foregroundStyle(DeckTheme.muted)
 
             TextField("IPA / releases URL", text: $appModel.ipaReleaseURL)
                 .textInputAutocapitalization(.never)
@@ -124,10 +155,6 @@ struct OnboardingFlowView: View {
             Link("Open download page", destination: appModel.ipaURL)
                 .font(.headline)
                 .foregroundStyle(DeckTheme.steam)
-
-            Text("Until you host your own release asset, this points at a placeholder releases page. Replace the URL with your IPA link.")
-                .font(.footnote)
-                .foregroundStyle(DeckTheme.muted)
         }
     }
 
@@ -136,7 +163,7 @@ struct OnboardingFlowView: View {
             Text("Sign in to Steam")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("OpenID signs you in. A Steam Web API key is required to pull your owned games (steamcommunity.com/dev/apikey).")
+            Text("OpenID signs you in. A Steam Web API key pulls your owned games (steamcommunity.com/dev/apikey).")
                 .foregroundStyle(DeckTheme.muted)
 
             Button {
@@ -180,19 +207,27 @@ struct OnboardingFlowView: View {
 
     private var finishStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Sync & play")
+            Text(flavor.isRemote ? "Stream & play" : "Native & play")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("All stores are ready for remote play. Remote Play tab installs Steam Link + Moonlight. Library → All filter → any store → Play.")
-                .foregroundStyle(DeckTheme.muted)
-            bullet("Steam Link + Moonlight (App Store)")
-            bullet("PC on with the game installed (Xbox Cloud optional)")
-            bullet("On-screen controls in Steam Link / Moonlight / Cloud")
+            if flavor.isRemote {
+                Text("Library → any store → Play opens Steam Link, Moonlight, or Xbox Cloud.")
+                    .foregroundStyle(DeckTheme.muted)
+                bullet("Steam Link + Moonlight (App Store)")
+                bullet("PC on with the game installed (Xbox Cloud optional)")
+                bullet("On-screen controls in the streaming app")
+            } else {
+                Text("Library → Play opens iDeck (Steam) or Madeira (other stores) on-device.")
+                    .foregroundStyle(DeckTheme.muted)
+                bullet("Install iDeck and/or Madeira with TrollStore")
+                bullet("Enable JIT (StikDebug / StikJIT)")
+                bullet("Use the Native tab to check runtime detection")
+            }
         }
     }
 
     private func advance() async {
-        if step < 4 {
+        if step < lastStep {
             if step == 3 {
                 busy = true
                 await library.syncSteamLibrary(accounts: accounts)

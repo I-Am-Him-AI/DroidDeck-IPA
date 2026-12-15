@@ -3,42 +3,50 @@ import Foundation
 enum ExperimentalRuntime {
     enum Stage: String, CaseIterable, Identifiable {
         case launcher = "Launcher shell"
-        case jailbreakGate = "Jailbreak gate + JIT probe"
-        case localHost = "Local on-device host (stub)"
-        case userspace = "Linux/userspace bootstrap"
-        case translator = "FEX / x86 translation (JIT)"
-        case graphics = "Vulkan → Metal (MoltenVK)"
-        case steam = "Steam + Proton session"
+        case jailbreakGate = "Jailbreak / TrollStore gate"
+        case madeiraHost = "Madeira / iDeck runtime"
+        case jit = "JIT (StikDebug / RWX)"
+        case translator = "FEX x86→ARM64"
+        case wine = "Wine (Windows on device)"
+        case graphics = "DXMT / D3D → Metal"
+        case steam = "Steam / game session"
 
         var id: String { rawValue }
 
-        func ready(bootstrapped: Bool) -> Bool {
+        func ready(bootstrapped: Bool, native: NativeRuntimeBridge, jailbreak: JailbreakEnvironment) -> Bool {
             switch self {
-            case .launcher, .jailbreakGate:
+            case .launcher:
                 return true
-            case .localHost:
-                return bootstrapped
-            default:
-                return false
+            case .jailbreakGate:
+                return jailbreak.experimentalRuntimeUnlocked
+            case .madeiraHost:
+                return native.anyNativeRuntimeInstalled
+            case .jit:
+                return jailbreak.jitProbe.writableExecutable || native.stikDebugInstalled
+            case .translator, .wine, .graphics, .steam:
+                // Provided inside Madeira/iDeck once installed + JIT ready.
+                return native.anyNativeRuntimeInstalled && jailbreak.experimentalRuntimeUnlocked
             }
         }
 
         var note: String {
             switch self {
             case .launcher:
-                return "SwiftUI library / session chrome."
+                return "DroidDeck library / remote + native handoff."
             case .jailbreakGate:
-                return "Rooted/jb only for local play."
-            case .localHost:
-                return "On-device folders + stub + ARM64 JIT/RWX smoke; interactive local session."
-            case .userspace:
-                return "Full Linux userland pack — next."
+                return "Native mode is rooted/TrollStore-only in this app."
+            case .madeiraHost:
+                return "Install Madeira or iDeck IPA (GPL). That is the real on-device stack."
+            case .jit:
+                return "FEX needs JIT — StikDebug/StikJIT, or jb entitlements."
             case .translator:
-                return "FEX-class JIT once RWX stays green on device."
+                return "FEX-Emu inside Madeira translates the game’s x86/x64."
+            case .wine:
+                return "Wine (ARM64EC) provides Windows APIs in-process."
             case .graphics:
-                return "Metal / MoltenVK compositor."
+                return "DXMT / madeira-d3d12 draw D3D on Metal."
             case .steam:
-                return "Steam + Proton after translator + graphics."
+                return "iDeck: real Steam Big Picture. Madeira: library + Dock."
             }
         }
     }
@@ -60,7 +68,7 @@ enum ExperimentalRuntime {
             return LaunchReport(
                 allowed: false,
                 title: "Root / jailbreak required",
-                message: "Local on-device DroidDeck only runs on a rooted/jailbroken iPhone. Stock sideload cannot do local Proton."
+                message: "Native on-device play is jailbreak/TrollStore only. Use Remote Play on stock sideload, or install Madeira/iDeck after rooting."
             )
         }
 
@@ -69,18 +77,38 @@ enum ExperimentalRuntime {
             return LaunchReport(allowed: false, title: "Local runtime blocked", message: reason)
         }
 
-        guard downloads.isInstalled(game.id) || runtime.hasLocalInstall(game.id) else {
-            return LaunchReport(
-                allowed: false,
-                title: "Not installed locally",
-                message: "Download the game first so a local on-device prefix is created."
-            )
-        }
-
         return LaunchReport(
             allowed: true,
-            title: "Local session",
-            message: "\(game.title): on-device local host armed. \(reason) Windows EXE/Proton still needs future packs — this session runs locally on the rooted phone now."
+            title: "Native path",
+            message: "\(game.title): jb gate OK (\(reason)). Open Madeira/iDeck for real FEX+Wine+Metal play — or use the interactive local stub."
+        )
+    }
+
+    @MainActor
+    static func evaluateNativeMadeira(
+        game: Game,
+        env: JailbreakEnvironment,
+        native: NativeRuntimeBridge
+    ) -> LaunchReport {
+        guard env.experimentalRuntimeUnlocked else {
+            return LaunchReport(
+                allowed: false,
+                title: "Rooted only",
+                message: "Native Madeira/iDeck handoff is gated to jailbreak/TrollStore in DroidDeck."
+            )
+        }
+        native.refresh()
+        if native.anyNativeRuntimeInstalled {
+            return LaunchReport(
+                allowed: true,
+                title: "Open native runtime",
+                message: "\(native.statusLine). Launch \(game.title) inside Madeira/iDeck after JIT is green."
+            )
+        }
+        return LaunchReport(
+            allowed: false,
+            title: "Install Madeira or iDeck",
+            message: "Sideload/TrollStore the Madeira or iDeck IPA (links in Native Play). Those apps contain FEX+Wine+Metal — this IPA keeps remote play and the handoff."
         )
     }
 }

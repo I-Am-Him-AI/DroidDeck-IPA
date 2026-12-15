@@ -29,4 +29,8 @@ enum DeckLinks {
     static let androidRelease = URL(string: "https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085")!
     static let upstream = URL(string: "https://github.com/Droid-Deck/DroidDeck")!
     static let site = URL(string: "https://droid-deck.dev/")!
+    static let madeiraReleases = URL(string: "https://github.com/willfaust/Madeira/releases")!
+    static let iDeckReleases = URL(string: "https://github.com/kuscholar/iDeck/releases")!
+    static let madeiraRepo = URL(string: "https://github.com/willfaust/Madeira")!
+    static let iDeckRepo = URL(string: "https://github.com/kuscholar/iDeck")!
 }

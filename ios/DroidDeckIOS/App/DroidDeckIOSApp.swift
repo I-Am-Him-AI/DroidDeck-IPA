@@ -9,6 +9,7 @@ struct DroidDeckIOSApp: App {
     @StateObject private var accounts = AccountStore()
     @StateObject private var downloads = DownloadManager()
     @StateObject private var runtime = LocalRuntimeStore()
+    @StateObject private var native = NativeRuntimeBridge()
 
     var body: some Scene {
         WindowGroup {
@@ -26,9 +27,11 @@ struct DroidDeckIOSApp: App {
             .environmentObject(accounts)
             .environmentObject(downloads)
             .environmentObject(runtime)
+            .environmentObject(native)
             .preferredColorScheme(.dark)
             .tint(DeckTheme.steam)
             .task {
+                native.refresh()
                 if jailbreak.experimentalRuntimeUnlocked {
                     await runtime.bootstrap(jailbreak: jailbreak)
                 }

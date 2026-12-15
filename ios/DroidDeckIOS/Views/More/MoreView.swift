@@ -13,7 +13,7 @@ struct MoreView: View {
                 }
 
                 Section("System") {
-                    NavigationLink("Jailbreak") {
+                    NavigationLink("Native Play (rooted)") {
                         JailbreakView()
                     }
                     NavigationLink("Settings") {
@@ -29,12 +29,14 @@ struct MoreView: View {
 
                 Section("Upstream") {
                     Link("DroidDeck Android \(PortVersion.current)", destination: DeckLinks.androidRelease)
+                    Link("Madeira (native FEX+Wine)", destination: DeckLinks.madeiraRepo)
+                    Link("iDeck (Steam on Madeira)", destination: DeckLinks.iDeckRepo)
                     Link("Steam Web API key", destination: DeckLinks.steamAPIKey)
                     Link("Source (GPL-3.0)", destination: DeckLinks.upstream)
                 }
 
                 Section("About") {
-                    Text("Sideload → link Steam/Xbox/Epic/GOG → Play via Steam Link, Xbox Cloud, or Moonlight. Jailbreak not required for remote play.")
+                    Text("Remote Play works on sideload. Native on-device Windows games: install Madeira/iDeck (TrollStore on rooted phones) — More → Native Play.")
                         .font(.footnote)
                         .foregroundStyle(DeckTheme.muted)
                 }

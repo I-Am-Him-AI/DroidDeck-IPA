@@ -5,8 +5,10 @@ struct PlayCapabilitySheet: View {
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var runtime: LocalRuntimeStore
+    @EnvironmentObject private var native: NativeRuntimeBridge
     let game: Game
     @State private var busy = false
+    @State private var nativeReport: ExperimentalRuntime.LaunchReport?
 
     var body: some View {
         NavigationStack {
@@ -25,7 +27,7 @@ struct PlayCapabilitySheet: View {
                             .foregroundStyle(game.store.dotColor)
                     }
 
-                    Text("Remote play ready for \(game.store.rawValue). \(game.store.playBlurb)")
+                    Text("Remote play (any sideload) or native on-device via Madeira/iDeck (jailbreak / TrollStore).")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -36,7 +38,6 @@ struct PlayCapabilitySheet: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Every store can use either streamer as a fallback.
                     Button { session.launchSteamLink(for: game) } label: {
                         labelButton("Steam Link", systemImage: "play.rectangle.fill", filled: false)
                     }
@@ -52,20 +53,73 @@ struct PlayCapabilitySheet: View {
                     }
                     .buttonStyle(.plain)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        tip("PC on + game installed in \(game.store.rawValue) launcher (skip PC for Xbox Cloud)")
-                        tip("No controller → on-screen controls in Steam Link / Moonlight / Cloud")
-                        tip("Remote Play tab installs Steam Link + Moonlight if missing")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Native (rooted / TrollStore)")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                        Text("Uses Madeira (FEX+Wine+Metal) or iDeck (Steam Big Picture on Madeira). Not bundled in this IPA.")
+                            .font(.footnote)
+                            .foregroundStyle(DeckTheme.muted)
+                        Text(native.statusLine)
+                            .font(.caption)
+                            .foregroundStyle(DeckTheme.steam)
+
+                        Button {
+                            let report = ExperimentalRuntime.evaluateNativeMadeira(
+                                game: game, env: jailbreak, native: native
+                            )
+                            nativeReport = report
+                            session.lastRuntimeReport = report
+                            if report.allowed {
+                                _ = native.launchNative(for: game, jailbreak: jailbreak, preferIDeck: true)
+                                session.showCapabilitySheet = false
+                                session.activeGame = game
+                                session.mode = .remotePlay
+                                session.launchMessage = native.lastMessage
+                            }
+                        } label: {
+                            labelButton(
+                                native.anyNativeRuntimeInstalled
+                                    ? "Play natively (open iDeck / Madeira)"
+                                    : "Native needs Madeira/iDeck IPA",
+                                systemImage: "cpu",
+                                filled: false
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!jailbreak.experimentalRuntimeUnlocked)
+
+                        if !native.anyNativeRuntimeInstalled {
+                            Button("Get iDeck IPA") { native.openInstallPage(preferIDeck: true) }
+                            Button("Get Madeira IPA") { native.openInstallPage(preferIDeck: false) }
+                        }
+                        if let nativeReport, !nativeReport.allowed {
+                            Text(nativeReport.message)
+                                .font(.footnote)
+                                .foregroundStyle(DeckTheme.danger)
+                        }
+                        if let msg = native.lastMessage {
+                            Text(msg).font(.caption).foregroundStyle(DeckTheme.muted)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
 
-                    DisclosureGroup("Experimental local (jailbreak)") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        tip("Remote: PC on + game in that store’s launcher")
+                        tip("Native: root/TrollStore + Madeira/iDeck + JIT")
+                        tip("On-screen controls: Steam Link / Moonlight / Madeira / iDeck")
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panelElevated))
+
+                    DisclosureGroup("Local stub (jailbreak UI proof)") {
                         Button {
                             Task { await playLocal() }
                         } label: {
-                            labelButton(busy ? "Starting…" : "Try local stub", systemImage: "bolt.fill", filled: false)
+                            labelButton(busy ? "Starting…" : "Interactive stub session", systemImage: "bolt.fill", filled: false)
                         }
                         .buttonStyle(.plain)
                         .disabled(busy)
@@ -80,13 +134,14 @@ struct PlayCapabilitySheet: View {
                 .padding(20)
             }
             .background(DeckTheme.background.ignoresSafeArea())
-            .navigationTitle("Remote Play")
+            .navigationTitle("Play")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { session.showCapabilitySheet = false }
                 }
             }
+            .onAppear { native.refresh() }
         }
     }
 

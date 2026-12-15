@@ -24,6 +24,10 @@ Pinned Madeira release: `vendor/MADEIRA_PIN.txt` · Notices: `vendor/NOTICE-MADE
 2. Install Steam Link + Moonlight
 3. Library → Play → stream
 
+## Download
+
+[v0.9.1-dual-ipa](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.9.1-dual-ipa)
+
 ## Build
 
 ```bash

@@ -50,8 +50,6 @@ struct PlayCapabilitySheet: View {
         }
     }
 
-    // MARK: - Remote IPA
-
     private var remoteOnlyUI: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Stream from your PC")
@@ -78,27 +76,19 @@ struct PlayCapabilitySheet: View {
             }
             .buttonStyle(.plain)
 
-            tip("No controller → on-screen controls in Steam Link / Moonlight / Cloud")
-            tip("This IPA is sideload-only remote — use DroidDeck Native for on-device play")
+            tip("Sideload IPA — no jailbreak. PC runs the game.")
+            tip("For on-device play without a PC, use DroidDeck Native")
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
     }
 
-    // MARK: - Native IPA
-
     private var nativeOnlyUI: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(game.store == .steam ? "On-device Steam (iDeck / Madeira)" : "On-device via Madeira")
+            Text("On-device (embedded Madeira)")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
-
-            if !jailbreak.experimentalRuntimeUnlocked {
-                Text("This build requires jailbreak or TrollStore. Root the phone, install iDeck/Madeira with TrollStore, enable JIT.")
-                    .font(.footnote)
-                    .foregroundStyle(DeckTheme.danger)
-            }
 
             Text(native.statusLine)
                 .font(.caption)
@@ -112,12 +102,6 @@ struct PlayCapabilitySheet: View {
                 )
             }
             .buttonStyle(.plain)
-            .disabled(!jailbreak.experimentalRuntimeUnlocked && !native.anyNativeRuntimeInstalled)
-
-            if !native.anyNativeRuntimeInstalled {
-                Button("Get iDeck (Steam)") { native.openInstallPage(preferIDeck: true) }
-                Button("Get Madeira (all stores)") { native.openInstallPage(preferIDeck: false) }
-            }
 
             if let nativeReport, !nativeReport.allowed {
                 Text(nativeReport.message)
@@ -128,9 +112,9 @@ struct PlayCapabilitySheet: View {
                 Text(msg).font(.caption).foregroundStyle(DeckTheme.muted)
             }
 
-            tip("Steam → iDeck Big Picture after JIT")
-            tip("Other stores → Madeira + Windows .exe folder")
-            tip("This IPA has no remote streaming — use DroidDeck Remote for that")
+            tip("No Madeira or iDeck install — runtime is inside this IPA")
+            tip("Enable JIT once, then install/play games in-app")
+            tip("Steam + other stores + Windows .exe folders")
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -163,7 +147,7 @@ struct PlayCapabilitySheet: View {
             session.lastRuntimeReport = report
             session.showCapabilitySheet = false
             session.activeGame = game
-            session.mode = .remotePlay
+            session.mode = .localPlay
             session.launchMessage = native.lastMessage
         }
     }

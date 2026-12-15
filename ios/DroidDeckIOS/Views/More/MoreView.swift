@@ -34,8 +34,7 @@ struct MoreView: View {
                 Section("Upstream") {
                     Link("DroidDeck Android \(PortVersion.current)", destination: DeckLinks.androidRelease)
                     if flavor.isNative {
-                        Link("Madeira (native FEX+Wine)", destination: DeckLinks.madeiraRepo)
-                        Link("iDeck (Steam on Madeira)", destination: DeckLinks.iDeckRepo)
+                        Link("Madeira source (embedded runtime)", destination: DeckLinks.madeiraRepo)
                     } else {
                         Link("Steam Link (App Store)", destination: DeckLinks.steamLinkAppStore)
                         Link("Moonlight (App Store)", destination: DeckLinks.moonlightAppStore)
@@ -47,8 +46,8 @@ struct MoreView: View {
                 Section("About") {
                     Text(
                         flavor.isRemote
-                            ? "DroidDeck Remote — sideload-only. Streams via Steam Link / Moonlight / Xbox Cloud. For on-device play, install DroidDeck Native on a rooted/TrollStore device."
-                            : "DroidDeck Native — rooted/TrollStore only. Opens iDeck (Steam) or Madeira (other stores). For PC streaming without jailbreak, install DroidDeck Remote."
+                            ? "DroidDeck Remote — sideload streaming only. For on-device play without a PC, install DroidDeck Native (Madeira embedded)."
+                            : "DroidDeck Native — Madeira FEX+Wine+Metal is inside this IPA. No separate Madeira/iDeck install. For PC streaming, use DroidDeck Remote."
                     )
                     .font(.footnote)
                     .foregroundStyle(DeckTheme.muted)
@@ -62,5 +61,5 @@ struct MoreView: View {
 }
 
 enum PortVersion {
-    static let current = "0.9.0"
+    static let current = "0.9.1"
 }

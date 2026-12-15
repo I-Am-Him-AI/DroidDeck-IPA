@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "ios/**"
+      - "vendor/**"
       - ".github/workflows/build-ipa.yml"
 
 jobs:
@@ -30,7 +31,7 @@ jobs:
           chmod +x generate-xcode.sh
           ./generate-xcode.sh
 
-      - name: Build Remote (sideload)
+      - name: Build Remote (sideload streaming)
         run: |
           set -euo pipefail
           xcodebuild \
@@ -39,51 +40,29 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -derivedDataPath build/DerivedData-Remote \
-            MARKETING_VERSION=0.9.0 \
-            CURRENT_PROJECT_VERSION=13 \
+            MARKETING_VERSION=0.9.1 \
+            CURRENT_PROJECT_VERSION=14 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Build Native (rooted / TrollStore)
+      - name: Package Remote IPA
         run: |
           set -euo pipefail
-          xcodebuild \
-            -project DroidDeckIOS.xcodeproj \
-            -scheme DroidDeckNative \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath build/DerivedData-Native \
-            MARKETING_VERSION=0.9.0 \
-            CURRENT_PROJECT_VERSION=13 \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          APP=$(find build/DerivedData-Remote/Build/Products -name "*.app" -type d | head -n 1)
+          echo "Remote app: $APP"
+          rm -rf build/Payload-Remote
+          mkdir -p build/Payload-Remote/Payload
+          cp -R "$APP" build/Payload-Remote/Payload/
+          (cd build/Payload-Remote && zip -qr ../DroidDeck-Remote.ipa Payload)
+          ls -lh build/DroidDeck-Remote.ipa
 
-      - name: Package both IPAs
+      - name: Embed Madeira runtime → Native IPA
         run: |
           set -euo pipefail
-          package_ipa() {
-            local derived="$1"
-            local out_name="$2"
-            local APP
-            APP=$(find "$derived/Build/Products" -name "*.app" -type d | head -n 1)
-            if [ -z "$APP" ]; then
-              echo "No .app found under $derived"
-              exit 1
-            fi
-            echo "Packaging $APP → $out_name"
-            rm -rf "build/Payload-$out_name" "build/$out_name"
-            mkdir -p "build/Payload-$out_name/Payload"
-            cp -R "$APP" "build/Payload-$out_name/Payload/"
-            (cd "build/Payload-$out_name" && zip -qr "../$out_name" Payload)
-            ls -lh "build/$out_name"
-          }
-          mkdir -p build
-          package_ipa build/DerivedData-Remote DroidDeck-Remote.ipa
-          package_ipa build/DerivedData-Native DroidDeck-Native.ipa
+          chmod +x packaging/embed-madeira-native.sh
+          ./packaging/embed-madeira-native.sh "$(pwd)/build"
 
       - name: Upload Remote IPA
         uses: actions/upload-artifact@v4

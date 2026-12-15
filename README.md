@@ -1,39 +1,40 @@
 # DroidDeck iOS
 
-Two separate IPAs — pick one:
+Two separate IPAs:
 
-| IPA | Device | What Play does |
-| --- | --- | --- |
-| **DroidDeck Remote** | Sideload (AltStore / Sideloadly) | Steam Link / Moonlight / Xbox Cloud |
-| **DroidDeck Native** | Rooted / TrollStore | Opens **iDeck** (Steam) or **Madeira** (other stores) on-device |
+| IPA | Install with | What you need | Play |
+| --- | --- | --- | --- |
+| **DroidDeck Remote** | AltStore / Sideloadly | Steam Link + Moonlight (App Store) + PC | Streams from PC / Xbox Cloud |
+| **DroidDeck Native** | TrollStore / jb | **Only this IPA + games** | On-device via **embedded Madeira** (FEX + Wine + Metal) |
+
+## DroidDeck Native (rooted) — no Madeira/iDeck apps
+
+The Native IPA **embeds** [Madeira](https://github.com/willfaust/Madeira)’s PC-game runtime. You do **not** install Madeira or iDeck separately.
+
+1. Install `DroidDeck-Native.ipa` (TrollStore recommended)
+2. Open the app → enable **JIT** (built-in helper)
+3. Sign in / add games **inside** the app (Steam, GOG, Epic, EA, itch, or Windows folders in Files)
+4. Play on the phone
+
+Pinned Madeira release: `vendor/MADEIRA_PIN.txt` · Notices: `vendor/NOTICE-MADEIRA.md`
 
 ## DroidDeck Remote (sideload)
 
 1. Install `DroidDeck-Remote.ipa`
-2. Install Steam Link + Moonlight from the App Store
-3. Sign in → Library → Play → stream from your PC (or Xbox Cloud)
-
-## DroidDeck Native (rooted)
-
-1. Jailbreak or use a TrollStore-capable device
-2. Install `DroidDeck-Native.ipa` with **TrollStore**
-3. Install **[iDeck](https://github.com/kuscholar/iDeck/releases)** and/or **[Madeira](https://github.com/willfaust/Madeira/releases)**
-4. Enable **JIT** (StikDebug)
-5. Library → Play → on-device handoff
-
-Guide: [`ios/NATIVE_MADEIRA.md`](ios/NATIVE_MADEIRA.md)
+2. Install Steam Link + Moonlight
+3. Library → Play → stream
 
 ## Build
 
 ```bash
 cd ios
-brew install xcodegen
-./generate-xcode.sh
-# Schemes: DroidDeckRemote | DroidDeckNative
+# Remote (SwiftUI sideload app)
+brew install xcodegen && ./generate-xcode.sh
+# Native (embed Madeira runtime into DroidDeck-Native.ipa)
+./packaging/embed-madeira-native.sh ./build
 ```
-
-GitHub Actions packages both unsigned IPAs on every `ios/**` push.
 
 ## License
 
-GPL-3.0. Madeira/iDeck are separate GPL projects.
+DroidDeck iOS: GPL-3.0.  
+Embedded Native runtime: Madeira **GPL-3.0-or-later** (and its third-party notices inside the IPA).

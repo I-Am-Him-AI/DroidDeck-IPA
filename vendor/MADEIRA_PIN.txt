@@ -1,0 +1,6 @@
+# Pinned Madeira release embedded into DroidDeck Native.
+# Madeira is GPL-3.0-or-later: https://github.com/willfaust/Madeira
+MADEIRA_VERSION=0.2.0
+MADEIRA_TAG=v0.2.0
+MADEIRA_IPA_URL=https://github.com/willfaust/Madeira/releases/download/v0.2.0/Madeira-0.2.0.ipa
+MADEIRA_IPA_SHA256=7cdab35d6029b9a7701775ac794ac2674cac501ec6503465775e7a35ae046154

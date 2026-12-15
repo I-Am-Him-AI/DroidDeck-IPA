@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Rooted / native play hub — Madeira + iDeck handoff (keeps remote play elsewhere).
+/// Native hub — embedded Madeira runtime status (no separate Madeira/iDeck apps).
 struct JailbreakView: View {
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
     @EnvironmentObject private var runtime: LocalRuntimeStore
@@ -9,20 +9,20 @@ struct JailbreakView: View {
     var body: some View {
         List {
             Section {
-                Text("Remote Play still works on sideload. Native on-device Windows games use Madeira (FEX+Wine+Metal) or iDeck (Steam Big Picture on Madeira) — preferred with jailbreak/TrollStore + JIT.")
+                Text("DroidDeck Native embeds Madeira’s FEX + Wine + Metal stack. Install only this IPA and your games — not Madeira or iDeck.")
                     .font(.footnote)
                     .foregroundStyle(DeckTheme.muted)
             }
 
             Section("Environment") {
-                LabeledContent("Jailbreak / root") {
-                    Text(jailbreak.isJailbroken ? "Yes" : "No")
-                        .foregroundStyle(jailbreak.isJailbroken ? DeckTheme.success : DeckTheme.danger)
+                LabeledContent("Jailbreak / TrollStore") {
+                    Text(jailbreak.isJailbroken ? "Yes" : "Recommended")
+                        .foregroundStyle(jailbreak.isJailbroken ? DeckTheme.success : DeckTheme.muted)
                         .fontWeight(.semibold)
                 }
                 LabeledContent("Channel") { Text(jailbreak.channel.rawValue) }
                 LabeledContent("JIT / RWX") {
-                    Text(jailbreak.jitProbe.writableExecutable ? "Available" : "Unavailable")
+                    Text(jailbreak.jitProbe.writableExecutable ? "Available" : "Enable in-app")
                         .foregroundStyle(jailbreak.jitProbe.writableExecutable ? DeckTheme.success : DeckTheme.danger)
                 }
                 Text(jailbreak.jitProbe.detail)
@@ -30,38 +30,25 @@ struct JailbreakView: View {
                     .foregroundStyle(DeckTheme.muted)
             }
 
-            Section("Native runtime (Madeira / iDeck)") {
+            Section("Embedded runtime") {
                 LabeledContent("Status") { Text(native.statusLine) }
-                LabeledContent("Madeira") {
-                    Text(native.madeiraInstalled ? "Installed" : "Missing")
-                        .foregroundStyle(native.madeiraInstalled ? DeckTheme.success : DeckTheme.muted)
+                LabeledContent("Madeira inside IPA") {
+                    Text(native.anyNativeRuntimeInstalled ? "Yes" : "Dev shell only")
+                        .foregroundStyle(native.anyNativeRuntimeInstalled ? DeckTheme.success : DeckTheme.muted)
                 }
-                LabeledContent("iDeck") {
-                    Text(native.iDeckInstalled ? "Installed" : "Missing")
-                        .foregroundStyle(native.iDeckInstalled ? DeckTheme.success : DeckTheme.muted)
-                }
-                LabeledContent("StikDebug") {
-                    Text(native.stikDebugInstalled ? "Installed" : "Optional")
+                LabeledContent("StikDebug (optional)") {
+                    Text(native.stikDebugInstalled ? "Installed" : "Built-in JIT helper preferred")
                         .foregroundStyle(native.stikDebugInstalled ? DeckTheme.success : DeckTheme.muted)
                 }
-
-                if native.iDeckInstalled {
-                    Button("Open iDeck (native Steam)") { _ = native.openIDeck() }
-                } else {
-                    Button("Get iDeck IPA") { native.openInstallPage(preferIDeck: true) }
-                    Link("iDeck on GitHub", destination: DeckLinks.iDeckRepo)
-                }
-
-                if native.madeiraInstalled {
-                    Button("Open Madeira (native PC games)") { _ = native.openMadeira() }
-                } else {
-                    Button("Get Madeira IPA") { native.openInstallPage(preferIDeck: false) }
-                    Link("Madeira on GitHub", destination: DeckLinks.madeiraRepo)
-                }
-
                 if let msg = native.lastMessage {
                     Text(msg).font(.footnote).foregroundStyle(DeckTheme.muted)
                 }
+            }
+
+            Section("Games") {
+                Text("Steam, GOG, Epic, EA, itch and Windows .exe folders install inside this app (Files → DroidDeck Native → wine/drive_c for loose games).")
+                    .font(.footnote)
+                    .foregroundStyle(DeckTheme.muted)
             }
 
             Section("Local host folders") {
@@ -71,53 +58,22 @@ struct JailbreakView: View {
                 Text(runtime.rootURL.path)
                     .font(.caption.monospaced())
                     .foregroundStyle(DeckTheme.muted)
-                Button(runtime.isBusy ? "Working…" : "Install / refresh local host") {
+                Button(runtime.isBusy ? "Working…" : "Refresh local host folders") {
                     Task { await runtime.bootstrap(jailbreak: jailbreak) }
                 }
-                .disabled(runtime.isBusy || !jailbreak.experimentalRuntimeUnlocked)
+                .disabled(runtime.isBusy)
             }
 
-            Section("Native stack roadmap") {
-                ForEach(ExperimentalRuntime.Stage.allCases) { stage in
-                    let ok = stage.ready(
-                        bootstrapped: runtime.bootstrapped,
-                        native: native,
-                        jailbreak: jailbreak
-                    )
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: ok ? "checkmark.circle.fill" : "circle.dotted")
-                            .foregroundStyle(ok ? DeckTheme.success : DeckTheme.muted)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(stage.rawValue)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                            Text(stage.note)
-                                .font(.caption)
-                                .foregroundStyle(DeckTheme.muted)
-                        }
-                    }
-                    .listRowBackground(DeckTheme.panel)
-                }
-            }
-
-            Section {
-                Toggle("Developer override (UI testing)", isOn: $jailbreak.forceDeveloperOverride)
-                Button("Re-scan device") {
-                    jailbreak.refresh()
-                    native.refresh()
-                }
-            } footer: {
-                Text("Native EXE play lives in Madeira/iDeck (GPL). DroidDeck keeps multi-store remote play and opens those apps when rooted. Prefer TrollStore installs on jailbreak.")
+            Section("License") {
+                Text("Embedded Madeira runtime is GPL-3.0-or-later. See vendor/NOTICE-MADEIRA.md and licenses inside the IPA.")
+                    .font(.footnote)
+                    .foregroundStyle(DeckTheme.muted)
+                Link("Madeira source (corresponding)", destination: DeckLinks.madeiraRepo)
             }
         }
         .scrollContentBackground(.hidden)
         .background(DeckTheme.background.ignoresSafeArea())
-        .navigationTitle("Native Play")
-        .onAppear { native.refresh() }
-        .task {
-            if jailbreak.experimentalRuntimeUnlocked {
-                await runtime.bootstrap(jailbreak: jailbreak)
-            }
-        }
+        .navigationTitle("Native")
+        .onAppear { native.refresh(); jailbreak.refresh() }
     }
 }

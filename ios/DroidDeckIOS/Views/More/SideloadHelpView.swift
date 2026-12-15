@@ -15,7 +15,7 @@ struct SideloadHelpView: View {
                 Text(
                     flavor.isRemote
                         ? "Sideload with AltStore, Sideloadly, or similar. No jailbreak. Pair with Steam Link / Moonlight for streaming."
-                        : "Install with TrollStore on a jailbroken / TrollStore-capable device so entitlements and JIT stick. Then install iDeck / Madeira."
+                        : "Install with TrollStore. Madeira’s runtime is already inside the IPA — do not install Madeira or iDeck separately."
                 )
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -25,9 +25,9 @@ struct SideloadHelpView: View {
                     step(2, "Sideload", "AltStore / Sideloadly — refresh the cert before it expires.")
                     step(3, "Stream", "Install Steam Link + Moonlight → Library → Play.")
                 } else {
-                    step(1, "Download Native IPA", "Grab DroidDeck-Native.ipa from Releases.")
-                    step(2, "TrollStore", "Install this IPA, then iDeck and/or Madeira. Enable JIT.")
-                    step(3, "Play on device", "Library → Play opens iDeck (Steam) or Madeira.")
+                    step(1, "Download Native IPA", "Grab DroidDeck-Native.ipa (~180 MB — Madeira runtime inside).")
+                    step(2, "TrollStore", "Install this IPA only. Keep app extensions (JIT + Memory).")
+                    step(3, "Play on device", "Enable JIT → install games in-app → Play. No Madeira/iDeck apps.")
                 }
 
                 TextField("IPA / releases URL", text: $appModel.ipaReleaseURL)

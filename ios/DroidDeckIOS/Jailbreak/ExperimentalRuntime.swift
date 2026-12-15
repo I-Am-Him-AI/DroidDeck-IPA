@@ -4,8 +4,8 @@ enum ExperimentalRuntime {
     enum Stage: String, CaseIterable, Identifiable {
         case launcher = "Launcher shell"
         case jailbreakGate = "Jailbreak / TrollStore gate"
-        case madeiraHost = "Madeira / iDeck runtime"
-        case jit = "JIT (StikDebug / RWX)"
+        case madeiraHost = "Embedded Madeira runtime"
+        case jit = "JIT (in-app / StikDebug)"
         case translator = "FEX x86→ARM64"
         case wine = "Wine (Windows on device)"
         case graphics = "DXMT / D3D → Metal"
@@ -23,31 +23,30 @@ enum ExperimentalRuntime {
             case .madeiraHost:
                 return native.anyNativeRuntimeInstalled
             case .jit:
-                return jailbreak.jitProbe.writableExecutable || native.stikDebugInstalled
+                return jailbreak.jitProbe.writableExecutable || native.stikDebugInstalled || native.isEmbeddedRuntimeBuild
             case .translator, .wine, .graphics, .steam:
-                // Provided inside Madeira/iDeck once installed + JIT ready.
-                return native.anyNativeRuntimeInstalled && jailbreak.experimentalRuntimeUnlocked
+                return native.anyNativeRuntimeInstalled
             }
         }
 
         var note: String {
             switch self {
             case .launcher:
-                return "DroidDeck library / remote + native handoff."
+                return "DroidDeck library / remote or native."
             case .jailbreakGate:
-                return "Native mode is rooted/TrollStore-only in this app."
+                return "Native IPA prefers TrollStore / jailbreak entitlements."
             case .madeiraHost:
-                return "Install Madeira or iDeck IPA (GPL). That is the real on-device stack."
+                return "Madeira FEX+Wine+Metal is packaged inside DroidDeck Native."
             case .jit:
-                return "FEX needs JIT — StikDebug/StikJIT, or jb entitlements."
+                return "Enable JIT with the built-in helper (or StikDebug)."
             case .translator:
-                return "FEX-Emu inside Madeira translates the game’s x86/x64."
+                return "FEX-Emu translates the game’s x86/x64."
             case .wine:
                 return "Wine (ARM64EC) provides Windows APIs in-process."
             case .graphics:
                 return "DXMT / madeira-d3d12 draw D3D on Metal."
             case .steam:
-                return "iDeck: real Steam Big Picture. Madeira: library + Dock."
+                return "In-app Steam / Madeira Dock — no separate iDeck app."
             }
         }
     }
@@ -68,8 +67,8 @@ enum ExperimentalRuntime {
         guard env.experimentalRuntimeUnlocked else {
             return LaunchReport(
                 allowed: false,
-                title: "Root / jailbreak required",
-                message: "Native on-device play is jailbreak/TrollStore only. Use Remote Play on stock sideload, or install Madeira/iDeck after rooting."
+                title: "Root / jailbreak recommended",
+                message: "Use DroidDeck Native with TrollStore. Stock sideload should use DroidDeck Remote."
             )
         }
 
@@ -81,7 +80,7 @@ enum ExperimentalRuntime {
         return LaunchReport(
             allowed: true,
             title: "Native path",
-            message: "\(game.title): jb gate OK (\(reason)). Open Madeira/iDeck for real FEX+Wine+Metal play — or use the interactive local stub."
+            message: "\(game.title): \(reason). Play uses the embedded Madeira runtime in the release Native IPA."
         )
     }
 
@@ -92,23 +91,20 @@ enum ExperimentalRuntime {
         native: NativeRuntimeBridge
     ) -> LaunchReport {
         native.refresh()
-        if native.anyNativeRuntimeInstalled {
+        if native.anyNativeRuntimeInstalled || native.isEmbeddedRuntimeBuild {
             let steamHint = game.store == .steam
-                ? "Steam: use iDeck Big Picture or Madeira’s Steam sign-in after JIT."
-                : "\(game.store.rawValue): use Madeira and add the Windows .exe (or non-Steam in iDeck)."
+                ? "Steam installs and runs inside this app after JIT."
+                : "\(game.store.rawValue): install/play inside this app (or add a Windows .exe)."
             return LaunchReport(
                 allowed: true,
-                title: "Open native runtime",
+                title: "Embedded runtime ready",
                 message: "\(native.statusLine). \(steamHint)"
             )
         }
-        let jbNote = env.experimentalRuntimeUnlocked
-            ? "TrollStore install recommended."
-            : "Sideload + StikJIT works for Madeira/iDeck; TrollStore/root is more reliable."
         return LaunchReport(
             allowed: false,
-            title: game.store == .steam ? "Install iDeck for Steam" : "Install Madeira",
-            message: "\(jbNote) Get iDeck (Steam) or Madeira (all stores) IPA, enable JIT, then Play again."
+            title: "Need release Native IPA",
+            message: "This Xcode shell has no Wine/FEX binaries. Install DroidDeck-Native.ipa from Releases (Madeira embedded)."
         )
     }
 }

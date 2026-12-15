@@ -27,7 +27,7 @@ enum AppFlavor: String {
         case .remote:
             return "Sideload build — games stream from your PC (or Xbox Cloud)."
         case .native:
-            return "Rooted / TrollStore build — games run on-device via iDeck / Madeira."
+            return "Rooted / TrollStore build — Madeira’s FEX+Wine+Metal runtime is embedded. No other apps."
         }
     }
 }

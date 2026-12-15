@@ -84,9 +84,9 @@ struct OnboardingFlowView: View {
                 bullet("Steam Link / Moonlight / Xbox Cloud stream from PC or cloud")
                 bullet("Steam login syncs your library; Play opens the remote client")
             } else {
-                bullet("Jailbreak or TrollStore required")
-                bullet("Install iDeck (Steam) and/or Madeira (other stores)")
-                bullet("Enable JIT, then Play opens the on-device runtime")
+                bullet("TrollStore / jailbreak recommended")
+                bullet("Madeira’s FEX+Wine+Metal runtime is already inside this IPA")
+                bullet("Enable JIT, then install and play games in-app — no other apps")
             }
         }
     }
@@ -217,11 +217,11 @@ struct OnboardingFlowView: View {
                 bullet("PC on with the game installed (Xbox Cloud optional)")
                 bullet("On-screen controls in the streaming app")
             } else {
-                Text("Library → Play opens iDeck (Steam) or Madeira (other stores) on-device.")
+                Text("Library → Play runs on-device through the embedded Madeira runtime.")
                     .foregroundStyle(DeckTheme.muted)
-                bullet("Install iDeck and/or Madeira with TrollStore")
-                bullet("Enable JIT (StikDebug / StikJIT)")
-                bullet("Use the Native tab to check runtime detection")
+                bullet("Enable JIT with the built-in helper")
+                bullet("Install Steam / store games inside this app")
+                bullet("Or copy Windows game folders into Files → this app")
             }
         }
     }

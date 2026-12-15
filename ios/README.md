@@ -1,16 +1,30 @@
 # DroidDeck iOS — dual IPA
 
+## Remote (Swift)
+
 ```bash
 brew install xcodegen
 ./generate-xcode.sh
-open DroidDeckIOS.xcodeproj
+# Scheme: DroidDeckRemote
 ```
 
-| Scheme | Bundle ID | URL scheme | Entitlements |
-| --- | --- | --- | --- |
-| `DroidDeckRemote` | `app.droiddeck.ios.remote` | `droiddeck-remote://` | Sideload-friendly (`Entitlements-Remote.plist`) |
-| `DroidDeckNative` | `app.droiddeck.ios.native` | `droiddeck-native://` | Jailbreak / TrollStore (`DroidDeckIOS.entitlements`) |
+| | |
+| --- | --- |
+| Bundle ID | `app.droiddeck.ios.remote` |
+| URL scheme | `droiddeck-remote://` |
+| Entitlements | `Entitlements-Remote.plist` |
 
-Flavor is selected at build time via `DDAppFlavor` in `Info-Remote.plist` / `Info-Native.plist`.
+## Native (embedded Madeira)
 
-Packaging: `packaging/README.md` · Native runtime: `NATIVE_MADEIRA.md`
+```bash
+./packaging/embed-madeira-native.sh ./build
+# → build/DroidDeck-Native.ipa
+```
+
+| | |
+| --- | --- |
+| Bundle ID | `app.droiddeck.ios.native` |
+| Runtime | Madeira FEX + Wine + Metal (pinned in `vendor/MADEIRA_PIN.txt`) |
+| Install | TrollStore — keep JIT/Memory appexes |
+
+See `NATIVE_MADEIRA.md` and `vendor/NOTICE-MADEIRA.md`.

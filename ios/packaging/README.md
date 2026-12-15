@@ -1,25 +1,18 @@
-# Packaging — two IPAs
+# Packaging
 
-| Artifact | Install path | Entitlements |
+| Artifact | How | Size (approx) |
 | --- | --- | --- |
-| `DroidDeck-Remote.ipa` | AltStore / Sideloadly / similar | `Entitlements-Remote.plist` (`get-task-allow` only) |
-| `DroidDeck-Native.ipa` | TrollStore / jb toolchain | `DroidDeckIOS.entitlements` (dynamic-codesigning, etc.) |
+| `DroidDeck-Remote.ipa` | Xcode scheme `DroidDeckRemote` | ~0.5 MB |
+| `DroidDeck-Native.ipa` | `embed-madeira-native.sh` (Madeira runtime) | ~180 MB |
+
+## Native embed
+
+```bash
+./packaging/embed-madeira-native.sh ./build
+```
+
+Requires network once to fetch the pinned Madeira release. Re-sign with TrollStore / your jb pipeline before install. Keep `*.appex` extensions (JIT + Memory).
 
 ## CI
 
-`.github/workflows/build-ipa.yml` builds both schemes unsigned and uploads:
-
-- `DroidDeck-Remote-ipa`
-- `DroidDeck-Native-ipa`
-
-Re-sign Native with your jb/TrollStore pipeline before install. Remote can use a normal free-dev or AltStore signing flow.
-
-## Manual
-
-```bash
-cd ios && ./generate-xcode.sh
-xcodebuild -project DroidDeckIOS.xcodeproj -scheme DroidDeckRemote ...
-xcodebuild -project DroidDeckIOS.xcodeproj -scheme DroidDeckNative ...
-```
-
-Do **not** ship jailbreak exploits in either app.
+`.github/workflows/build-ipa.yml` builds Remote and embeds Native on every relevant push.

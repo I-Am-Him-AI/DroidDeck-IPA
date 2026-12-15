@@ -101,7 +101,7 @@ struct GameDetailView: View {
                     _ = native.launchNative(for: game, jailbreak: jailbreak)
                 } label: {
                     Label(
-                        game.store == .steam ? "Open iDeck / Madeira" : "Open Madeira",
+                        game.store == .steam ? "Play on device (Steam)" : "Play on device",
                         systemImage: "cpu"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -120,7 +120,7 @@ struct GameDetailView: View {
             Text(
                 AppFlavor.current.isRemote
                     ? "Remote IPA: stream from your PC (Steam Link / Moonlight) or Xbox Cloud."
-                    : "Native IPA: rooted/TrollStore — opens iDeck (Steam) or Madeira (other stores) on-device."
+                    : "Native IPA: rooted/TrollStore — Madeira runtime embedded; install games in-app only."
             )
             .font(.footnote)
             .foregroundStyle(DeckTheme.muted)
@@ -192,8 +192,8 @@ struct GameDetailView: View {
                 .foregroundStyle(.white)
             Text(
                 AppFlavor.current.isRemote
-                    ? game.store.playBlurb + "\n\nThis build only streams. Filter stores from All. For on-device play, install DroidDeck Native."
-                    : game.store.playBlurb + "\n\nThis build only hands off to iDeck/Madeira. Filter stores from All. For PC streaming, install DroidDeck Remote."
+                    ? game.store.playBlurb + "\n\nThis build only streams. For on-device play, install DroidDeck Native."
+                    : game.store.playBlurb + "\n\nRelease Native IPA embeds Madeira — no other runtime apps. For PC streaming, install DroidDeck Remote."
             )
             .font(.subheadline)
             .foregroundStyle(DeckTheme.muted)

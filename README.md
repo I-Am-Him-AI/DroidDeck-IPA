@@ -1,23 +1,27 @@
-# DroidDeck iOS — sideload + Steam Link
+# DroidDeck iOS — multi-store remote play
 
-Sideload this IPA onto your iPhone. **Play** opens **Steam Link**: the game runs on your PC and streams to the phone (same idea as DroidDeck remote play).
+Sideload IPA. Link **Steam, Xbox, Epic, GOG**. Games run on your **PC** (or **Xbox Cloud**); the phone is the screen — with Steam Link / Moonlight on-screen controls when you have no controller.
 
-Jailbreak is **not** required for remote play.
+## Play routing
+
+| Store | Play opens |
+| --- | --- |
+| Steam | Steam Link |
+| Xbox | Xbox Cloud Gaming (or Moonlight for PC Game Pass) |
+| Epic / GOG | Moonlight (Sunshine on PC), or Steam Link as non-Steam |
 
 ## Use it
 
-1. Install `DroidDeck.ipa` (TrollStore / Sideloadly / AltStore).
-2. Install free [Steam Link](https://apps.apple.com/app/steam-link/id1246969117).
-3. On the PC: Steam → install games → **Settings → Remote Play** on.
-4. Open DroidDeck → Setup → Steam login → sync Library.
-5. Tap a game → **Play** → Steam Link connects and streams.
+1. Install `DroidDeck.ipa` + Steam Link + (for Epic/GOG/Xbox PC) Moonlight.
+2. More → Accounts → link stores.
+3. Library → filter by store → **Play**.
 
 ## IPA
 
-[v0.4.0-remote](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.4.0-remote)
+[v0.5.0-stores](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.5.0-stores)
 
-Build yourself: [`ios/STEP_BY_STEP_NO_MAC.md`](ios/STEP_BY_STEP_NO_MAC.md)
+Not Android-parity local Proton. Remote / cloud only on iOS for now.
 
 ## License
 
-GPL-3.0. Not affiliated with Valve or Apple.
+GPL-3.0. Not affiliated with Valve, Epic, Microsoft, or Apple.

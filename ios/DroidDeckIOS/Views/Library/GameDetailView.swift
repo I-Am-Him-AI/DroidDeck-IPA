@@ -80,9 +80,9 @@ struct GameDetailView: View {
             .buttonStyle(.plain)
 
             Button {
-                session.launchSteamLink(for: game)
+                session.launchDefaultRemote(for: game)
             } label: {
-                Label("Open Steam Link", systemImage: "play.rectangle.fill")
+                Label(quickLaunchTitle, systemImage: quickLaunchIcon)
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -95,10 +95,26 @@ struct GameDetailView: View {
             }
             .buttonStyle(.plain)
 
-            Text("Play streams from your PC with Steam Link (sideload OK). Install Steam Link free from the App Store; enable Remote Play on the PC.")
+            Text(game.store.playBlurb)
                 .font(.footnote)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var quickLaunchTitle: String {
+        switch game.store {
+        case .steam: return "Open Steam Link"
+        case .xbox: return "Open Xbox Cloud"
+        case .epic, .gog, .other: return "Open Moonlight"
+        }
+    }
+
+    private var quickLaunchIcon: String {
+        switch game.store {
+        case .steam: return "play.rectangle.fill"
+        case .xbox: return "cloud.fill"
+        case .epic, .gog, .other: return "desktopcomputer"
         }
     }
 
@@ -148,7 +164,7 @@ struct GameDetailView: View {
             Text("Play paths")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("1) Steam Link remote play (works now on sideload) — PC runs the game, phone is the screen.\n2) Experimental on-device local play is jailbreak-only and not full Proton yet.")
+            Text("Steam → Steam Link. Xbox → Cloud or Moonlight. Epic/GOG → Moonlight (PC) or Steam Link as non-Steam. Experimental on-device Proton is jailbreak-only and not shipped.")
                 .font(.subheadline)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)

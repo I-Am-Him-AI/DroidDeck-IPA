@@ -183,11 +183,11 @@ struct OnboardingFlowView: View {
             Text("Sync & play")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("Next: Library → sync Steam → tap a game → Play. That opens Steam Link so the game runs on your PC and streams here.")
+            Text("Link Steam / Xbox / Epic / GOG in Accounts. Library shows each store. Play streams: Steam Link, Xbox Cloud, or Moonlight.")
                 .foregroundStyle(DeckTheme.muted)
-            bullet("Install free Steam Link from the App Store")
-            bullet("PC: Steam → Settings → Remote Play on")
-            bullet("Same Wi‑Fi works best")
+            bullet("Steam Link + Moonlight from the App Store")
+            bullet("PC on for Steam/Epic/GOG; Xbox can use Cloud without a PC")
+            bullet("On-screen controls live in those apps when you have no controller")
         }
     }
 

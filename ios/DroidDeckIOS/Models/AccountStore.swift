@@ -8,9 +8,13 @@ final class AccountStore: ObservableObject {
     @Published var apiKeyConfigured: Bool = false
     @Published var isRefreshing = false
     @Published var lastError: String?
+
     @Published var gogLinked = false
+    @Published var gogName = ""
     @Published var epicLinked = false
+    @Published var epicName = ""
     @Published var xboxLinked = false
+    @Published var xboxGamertag = ""
 
     private let steamIDKey = "steam_id64"
     private let personaKey = "steam_persona"
@@ -19,6 +23,10 @@ final class AccountStore: ObservableObject {
     private let loginPresenter = SteamLoginPresenter()
 
     var isSteamSignedIn: Bool { steamID64 != nil }
+
+    var linkedStoreCount: Int {
+        [isSteamSignedIn, gogLinked, epicLinked, xboxLinked].filter(\.self).count
+    }
 
     init() {
         steamID64 = KeychainStore.get(account: steamIDKey)
@@ -30,6 +38,9 @@ final class AccountStore: ObservableObject {
         gogLinked = UserDefaults.standard.bool(forKey: "dd_gog_linked")
         epicLinked = UserDefaults.standard.bool(forKey: "dd_epic_linked")
         xboxLinked = UserDefaults.standard.bool(forKey: "dd_xbox_linked")
+        gogName = UserDefaults.standard.string(forKey: "dd_gog_name") ?? ""
+        epicName = UserDefaults.standard.string(forKey: "dd_epic_name") ?? ""
+        xboxGamertag = UserDefaults.standard.string(forKey: "dd_xbox_gamertag") ?? ""
     }
 
     func apiKey() -> String? {
@@ -90,18 +101,50 @@ final class AccountStore: ObservableObject {
         KeychainStore.remove(account: avatarKey)
     }
 
-    func setGOGLinked(_ linked: Bool) {
-        gogLinked = linked
-        UserDefaults.standard.set(linked, forKey: "dd_gog_linked")
+    func linkGOG(name: String) {
+        gogName = normalized(name, fallback: "GOG account")
+        gogLinked = true
+        UserDefaults.standard.set(true, forKey: "dd_gog_linked")
+        UserDefaults.standard.set(gogName, forKey: "dd_gog_name")
     }
 
-    func setEpicLinked(_ linked: Bool) {
-        epicLinked = linked
-        UserDefaults.standard.set(linked, forKey: "dd_epic_linked")
+    func unlinkGOG() {
+        gogLinked = false
+        gogName = ""
+        UserDefaults.standard.set(false, forKey: "dd_gog_linked")
+        UserDefaults.standard.set("", forKey: "dd_gog_name")
     }
 
-    func setXboxLinked(_ linked: Bool) {
-        xboxLinked = linked
-        UserDefaults.standard.set(linked, forKey: "dd_xbox_linked")
+    func linkEpic(name: String) {
+        epicName = normalized(name, fallback: "Epic account")
+        epicLinked = true
+        UserDefaults.standard.set(true, forKey: "dd_epic_linked")
+        UserDefaults.standard.set(epicName, forKey: "dd_epic_name")
+    }
+
+    func unlinkEpic() {
+        epicLinked = false
+        epicName = ""
+        UserDefaults.standard.set(false, forKey: "dd_epic_linked")
+        UserDefaults.standard.set("", forKey: "dd_epic_name")
+    }
+
+    func linkXbox(gamertag: String) {
+        xboxGamertag = normalized(gamertag, fallback: "Xbox account")
+        xboxLinked = true
+        UserDefaults.standard.set(true, forKey: "dd_xbox_linked")
+        UserDefaults.standard.set(xboxGamertag, forKey: "dd_xbox_gamertag")
+    }
+
+    func unlinkXbox() {
+        xboxLinked = false
+        xboxGamertag = ""
+        UserDefaults.standard.set(false, forKey: "dd_xbox_linked")
+        UserDefaults.standard.set("", forKey: "dd_xbox_gamertag")
+    }
+
+    private func normalized(_ value: String, fallback: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? fallback : trimmed
     }
 }

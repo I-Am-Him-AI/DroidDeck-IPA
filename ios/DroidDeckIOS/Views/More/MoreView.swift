@@ -34,7 +34,7 @@ struct MoreView: View {
                 }
 
                 Section("About") {
-                    Text("Sideload DroidDeck → sign in → sync library → Play via Steam Link (PC streams to phone). Jailbreak not required for remote play.")
+                    Text("Sideload → link Steam/Xbox/Epic/GOG → Play via Steam Link, Xbox Cloud, or Moonlight. Jailbreak not required for remote play.")
                         .font(.footnote)
                         .foregroundStyle(DeckTheme.muted)
                 }

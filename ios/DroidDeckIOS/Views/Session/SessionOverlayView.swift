@@ -19,21 +19,18 @@ struct SessionOverlayView: View {
                 Text(game.title)
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
-                Text("PC → iPhone · Steam Link")
+                Text(methodLabel)
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(DeckTheme.steam.opacity(0.25)))
                     .foregroundStyle(DeckTheme.steam)
-                if let launch = session.launchMessage {
-                    Text(launch)
-                        .font(.footnote)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(DeckTheme.muted)
-                        .padding(.horizontal, 24)
-                } else {
-                    Text("Game runs on your PC. Touch pads / virtual buttons appear inside Steam Link when no controller is connected.")
-                        .font(.footnote)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(DeckTheme.muted.opacity(0.9))
-                        .padding(.horizontal, 24)
-                }
+
+                Text(session.launchMessage ?? game.store.playBlurb)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(DeckTheme.muted)
+                    .padding(.horizontal, 24)
                 Spacer()
             }
 
@@ -73,35 +70,38 @@ struct SessionOverlayView: View {
         }
     }
 
+    private var methodLabel: String {
+        switch session.lastMethod {
+        case .steamLink: return "STEAM LINK · TOUCH CONTROLS IN APP"
+        case .moonlight: return "MOONLIGHT · PC STREAM"
+        case .xboxCloud: return "XBOX CLOUD · TOUCH IN BROWSER"
+        }
+    }
+
     private var sessionMenu: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Controls")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Resume / switch")
                 .font(.headline)
                 .foregroundStyle(.white)
 
-            Text("No controller needed. In Steam Link: Settings → On-screen controls (or the gamepad icon while streaming). That draws touch sticks/buttons over the video — Steam Deck–style input on the phone.")
-                .font(.footnote)
-                .foregroundStyle(DeckTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            tip("Bluetooth controller also works if you pair one")
-            tip("Steam Overlay on the PC still works from the stream (guide button / Steam Link menu)")
-            tip("Quality / FPS: set inside Steam Link, not here")
-
-            Button {
-                session.launchSteamLink(for: game)
-            } label: {
-                Label("Open Steam Link again", systemImage: "arrow.up.right.square")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .foregroundStyle(.black)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(DeckTheme.steam)
-                    )
+            Button { session.launchDefaultRemote(for: game) } label: {
+                menuButton("Open default for \(game.store.rawValue)", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.plain)
+            Button { session.launchSteamLink(for: game) } label: {
+                menuButton("Steam Link", systemImage: "play.rectangle.fill")
+            }
+            Button { session.launchMoonlight(for: game) } label: {
+                menuButton("Moonlight", systemImage: "desktopcomputer")
+            }
+            if game.store == .xbox {
+                Button { session.launchXboxCloud(for: game) } label: {
+                    menuButton("Xbox Cloud Gaming", systemImage: "cloud.fill")
+                }
+            }
+
+            Text("Deck-style on-screen buttons appear inside Steam Link / Moonlight / Xbox Cloud — not in this chrome.")
+                .font(.caption2)
+                .foregroundStyle(DeckTheme.muted)
         }
         .padding(18)
         .background(
@@ -115,14 +115,15 @@ struct SessionOverlayView: View {
         .padding(16)
     }
 
-    private func tip(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "checkmark.circle")
-                .foregroundStyle(DeckTheme.success)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.9))
-                .fixedSize(horizontal: false, vertical: true)
-        }
+    private func menuButton(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .foregroundStyle(.black)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(DeckTheme.steam)
+            )
     }
 }

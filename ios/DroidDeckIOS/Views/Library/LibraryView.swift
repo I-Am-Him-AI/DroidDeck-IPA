@@ -68,6 +68,7 @@ struct LibraryView: View {
                     .disabled(library.isSyncing)
                 }
             }
+            .onAppear { library.rebuild(accounts: accounts) }
         }
     }
 
@@ -76,14 +77,18 @@ struct LibraryView: View {
             Text("Library")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text(
-                library.usingSteamLibrary
-                    ? "\(library.filtered.count) Steam games · \(accounts.personaName ?? "signed in")"
-                    : "\(library.filtered.count) games · sample until you sync Steam"
-            )
-            .font(.subheadline)
-            .foregroundStyle(DeckTheme.muted)
+            Text(libraryHeaderSubtitle)
+                .font(.subheadline)
+                .foregroundStyle(DeckTheme.muted)
         }
+    }
+
+    private var libraryHeaderSubtitle: String {
+        let linked = accounts.linkedStoreCount
+        if linked == 0 {
+            return "\(library.filtered.count) games · link Steam / Xbox / Epic / GOG in Accounts"
+        }
+        return "\(library.filtered.count) games · \(linked) store(s) linked"
     }
 
     private var storeChips: some View {

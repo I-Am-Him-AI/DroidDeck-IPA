@@ -19,7 +19,7 @@ struct SessionOverlayView: View {
                 Text(game.title)
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
-                Text(session.mode == .remotePlay ? "Remote Steam Link session" : "Session overlay")
+                Text(session.mode == .remotePlay ? "PC → iPhone · Steam Link" : "Session overlay")
                     .foregroundStyle(DeckTheme.steam)
                 if let launch = session.launchMessage {
                     Text(launch)
@@ -34,7 +34,7 @@ struct SessionOverlayView: View {
                         .foregroundStyle(DeckTheme.muted)
                         .padding(.horizontal, 24)
                 } else {
-                    Text("UI chrome only until userspace / FEX land")
+                    Text("Game runs on your PC. Steam Link is the screen on this phone.")
                         .font(.footnote)
                         .foregroundStyle(DeckTheme.muted.opacity(0.9))
                 }
@@ -95,8 +95,10 @@ struct SessionOverlayView: View {
             }
             .pickerStyle(.segmented)
 
-            Link(destination: DeckLinks.steamLink) {
-                Label("Steam Link fallback", systemImage: "arrow.up.right.square")
+            Button {
+                session.launchSteamLink(for: game)
+            } label: {
+                Label("Open Steam Link again", systemImage: "arrow.up.right.square")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -106,6 +108,7 @@ struct SessionOverlayView: View {
                             .fill(DeckTheme.steam)
                     )
             }
+            .buttonStyle(.plain)
         }
         .padding(18)
         .background(

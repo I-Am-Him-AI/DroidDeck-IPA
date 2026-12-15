@@ -183,11 +183,11 @@ struct OnboardingFlowView: View {
             Text("Sync & play")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(.white)
-            Text("Next you’ll land in Library. Sync Steam, tap a game, Download, then Play (Steam Link today; jb on-device runtime next).")
+            Text("Next: Library → sync Steam → tap a game → Play. That opens Steam Link so the game runs on your PC and streams here.")
                 .foregroundStyle(DeckTheme.muted)
-            bullet("Downloads tab tracks install jobs")
-            bullet("Accounts under More for GOG/Epic/Xbox placeholders")
-            bullet("More → Jailbreak shows runtime roadmap")
+            bullet("Install free Steam Link from the App Store")
+            bullet("PC: Steam → Settings → Remote Play on")
+            bullet("Same Wi‑Fi works best")
         }
     }
 

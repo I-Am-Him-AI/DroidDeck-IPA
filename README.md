@@ -1,49 +1,22 @@
-# DroidDeck iOS (jailbreak funnel)
+# DroidDeck iOS — sideload + Steam Link
 
-After someone **jailbreaks / roots** their iPhone, this app is meant to walk them through:
+Sideload this IPA onto your iPhone. **Play** opens **Steam Link**: the game runs on your PC and streams to the phone (same idea as DroidDeck remote play).
 
-1. **Get the IPA** (TrollStore / Sileo / jb-signed install)  
-2. **Sign in** (Steam OpenID + Web API key)  
-3. **Sync library** (owned Steam games)  
-4. **Download** (local install record + assets pipeline)  
-5. **Play** (Steam Link / `steam://` today; jb on-device Proton later)
+Jailbreak is **not** required for remote play.
 
-GPL-3.0 community fork path for [DroidDeck](https://github.com/Droid-Deck/DroidDeck). This app does **not** jailbreak the phone.
+## Use it
 
-## What is real vs not yet
+1. Install `DroidDeck.ipa` (TrollStore / Sideloadly / AltStore).
+2. Install free [Steam Link](https://apps.apple.com/app/steam-link/id1246969117).
+3. On the PC: Steam → install games → **Settings → Remote Play** on.
+4. Open DroidDeck → Setup → Steam login → sync Library.
+5. Tap a game → **Play** → Steam Link connects and streams.
 
-| Step | Status |
-| --- | --- |
-| Setup wizard (jb check → IPA URL → Steam) | Yes |
-| Steam OpenID sign-in | Yes |
-| Steam library sync via Web API | Yes (needs [API key](https://steamcommunity.com/dev/apikey); library public) |
-| Downloads tab + per-game Download | Yes (metadata/install record; not full Steam depots/Proton) |
-| Play **locally on iPhone** (jb/rooted only) | Yes — JIT smoke test + local interactive session |
-| Full Windows EXE via FEX/Proton like Android | **Not yet** — next runtime packs |
-| Device test steps | [`ios/DEVICE_TEST.md`](ios/DEVICE_TEST.md) |
-| Steam Link remote fallback | Yes |
+## IPA
 
-## Build IPA (you don’t need to own a Mac)
+[v0.4.0-remote](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.4.0-remote)
 
-**Step-by-step:** [`ios/STEP_BY_STEP_NO_MAC.md`](ios/STEP_BY_STEP_NO_MAC.md)
-
-Short version:
-
-1. Push this repo to **GitHub**
-2. Actions → **Build unsigned IPA** → Run workflow
-3. Download the **DroidDeck-ipa** artifact
-4. Install on a **jailbroken** iPhone with TrollStore (or your jb installer)
-
-Latest prebuilt: [v0.3.1-jb release](https://github.com/I-Am-Him-AI/DroidDeck-IPA/releases/tag/v0.3.1-jb) (`DroidDeck.ipa`).
-
-Or rent/borrow a Mac and use Xcode (same doc, Path B).
-
-## User flow in the app
-
-1. Complete **Setup**  
-2. **Library** → sync (toolbar refresh)  
-3. Open a game → **Download** → watch **Downloads**  
-4. **Play** → Steam Link (working) or arm jb experimental path  
+Build yourself: [`ios/STEP_BY_STEP_NO_MAC.md`](ios/STEP_BY_STEP_NO_MAC.md)
 
 ## License
 

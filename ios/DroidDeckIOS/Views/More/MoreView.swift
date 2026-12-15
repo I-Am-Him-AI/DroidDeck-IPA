@@ -34,7 +34,7 @@ struct MoreView: View {
                 }
 
                 Section("About") {
-                    Text("Jailbreak-oriented DroidDeck iOS funnel: sign in, sync library, download, play via Steam Link today. On-device Proton is a later runtime milestone.")
+                    Text("Sideload DroidDeck → sign in → sync library → Play via Steam Link (PC streams to phone). Jailbreak not required for remote play.")
                         .font(.footnote)
                         .foregroundStyle(DeckTheme.muted)
                 }

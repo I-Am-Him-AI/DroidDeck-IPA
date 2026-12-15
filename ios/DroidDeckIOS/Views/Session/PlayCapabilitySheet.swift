@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Sideload play sheet — Steam Link remote play is the working path (like DroidDeck remote).
 struct PlayCapabilitySheet: View {
     @EnvironmentObject private var session: SessionController
     @EnvironmentObject private var jailbreak: JailbreakEnvironment
@@ -16,31 +17,33 @@ struct PlayCapabilitySheet: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
 
-                    Text("Local play is rooted/jailbreak only and runs on this iPhone. Remote Steam Link is optional fallback.")
+                    Text("Play works like DroidDeck remote: the game runs on your PC and streams to this iPhone with Steam Link. Sideload is enough — jailbreak not required.")
                         .foregroundStyle(DeckTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        capabilityRow(ok: jailbreak.experimentalRuntimeUnlocked, title: "Root / jailbreak", detail: jailbreak.channel.rawValue)
-                        capabilityRow(ok: jailbreak.jitProbe.writableExecutable || jailbreak.forceDeveloperOverride, title: "JIT / RWX", detail: jailbreak.jitProbe.detail)
-                        capabilityRow(ok: runtime.bootstrapped, title: "Local runtime host", detail: runtime.bootstrapped ? runtime.rootURL.path : "Not bootstrapped")
-                        capabilityRow(ok: downloads.isInstalled(game.id) || runtime.hasLocalInstall(game.id), title: "Local game install", detail: downloads.job(for: game.id)?.detail ?? "Download first")
+                    VStack(alignment: .leading, spacing: 8) {
+                        tip("PC: Steam open, game installed, Remote Play enabled")
+                        tip("iPhone: free Steam Link app installed")
+                        tip("Same Wi‑Fi (or Steam Remote Play Anywhere)")
                     }
-
-                    Button {
-                        Task { await playLocal() }
-                    } label: {
-                        labelButton(busy ? "Starting local…" : "Play locally on iPhone", systemImage: "iphone", filled: true)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(busy)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
 
                     Button {
                         session.launchSteamLink(for: game)
                     } label: {
-                        labelButton("Remote fallback: Steam Link", systemImage: "play.rectangle.fill", filled: false)
+                        labelButton("Play via Steam Link", systemImage: "play.rectangle.fill", filled: true)
                     }
                     .buttonStyle(.plain)
+
+                    Button {
+                        Task { await playLocal() }
+                    } label: {
+                        labelButton(busy ? "Starting…" : "Experimental local (jailbreak only)", systemImage: "bolt.fill", filled: false)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
 
                     if let report = session.lastRuntimeReport, !report.allowed {
                         Text(report.message)
@@ -58,11 +61,17 @@ struct PlayCapabilitySheet: View {
                     Button("Close") { session.showCapabilitySheet = false }
                 }
             }
-            .task {
-                if jailbreak.experimentalRuntimeUnlocked && !runtime.bootstrapped {
-                    await runtime.bootstrap(jailbreak: jailbreak)
-                }
-            }
+        }
+    }
+
+    private func tip(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "checkmark.circle")
+                .foregroundStyle(DeckTheme.success)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(DeckTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -82,20 +91,6 @@ struct PlayCapabilitySheet: View {
         if report.allowed {
             session.startLocalPlay(game: game, report: report)
         }
-    }
-
-    private func capabilityRow(ok: Bool, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(ok ? DeckTheme.success : DeckTheme.danger)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                Text(detail).font(.caption).foregroundStyle(DeckTheme.muted)
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(DeckTheme.panel))
     }
 
     private func labelButton(_ title: String, systemImage: String, filled: Bool) -> some View {

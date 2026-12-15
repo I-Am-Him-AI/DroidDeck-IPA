@@ -42,18 +42,34 @@ final class SessionController: ObservableObject {
         showCapabilitySheet = false
     }
 
+    /// Working sideload path: PC runs the game, Steam Link streams to the phone.
     func launchSteamLink(for game: Game) {
         activeGame = game
         showCapabilitySheet = false
+        mode = .remotePlay
+
+        let steamLinkScheme = URL(string: "steamlink://")!
+        if UIApplication.shared.canOpenURL(steamLinkScheme) {
+            UIApplication.shared.open(steamLinkScheme)
+            launchMessage = "Steam Link opened — connect to your PC, then play \(game.title)."
+            if let runURL = SteamAPI.steamRunURL(appID: game.id),
+               UIApplication.shared.canOpenURL(runURL) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    UIApplication.shared.open(runURL)
+                }
+            }
+            return
+        }
+
         if let runURL = SteamAPI.steamRunURL(appID: game.id),
            UIApplication.shared.canOpenURL(runURL) {
             UIApplication.shared.open(runURL)
-            launchMessage = "Remote: opened steam://rungameid/\(game.id)"
-        } else {
-            UIApplication.shared.open(DeckLinks.steamLink)
-            launchMessage = "Remote fallback: Steam Link"
+            launchMessage = "Opened steam://rungameid/\(game.id)"
+            return
         }
-        mode = .remotePlay
+
+        UIApplication.shared.open(DeckLinks.steamLink)
+        launchMessage = "Install free Steam Link, pair your PC, then return here to Play."
     }
 
     func endSession() {

@@ -67,40 +67,35 @@ struct GameDetailView: View {
 
     private var actionRow: some View {
         VStack(spacing: 10) {
-            if downloads.isInstalled(game.id) {
-                Button {
-                    session.requestPlay(for: game)
-                } label: {
-                    Label("Play", systemImage: "play.fill")
-                        .font(.headline.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .foregroundStyle(.black)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.steam))
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    Task {
-                        if !runtime.bootstrapped {
-                            await runtime.bootstrap(jailbreak: jailbreak)
-                        }
-                        downloads.enqueue(game, runtime: runtime, jailbreak: jailbreak)
-                    }
-                } label: {
-                    Label("Download locally", systemImage: "arrow.down.circle.fill")
-                        .font(.headline.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .foregroundStyle(.black)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.steam))
-                }
-                .buttonStyle(.plain)
+            Button {
+                session.requestPlay(for: game)
+            } label: {
+                Label("Play", systemImage: "play.fill")
+                    .font(.headline.weight(.bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .foregroundStyle(.black)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.steam))
             }
+            .buttonStyle(.plain)
 
-            Text(downloads.isInstalled(game.id)
-                 ? "Installed on this iPhone. Play locally requires jailbreak/root."
-                 : "Download writes a local on-device game prefix. Rooted/jailbreak only for local play.")
+            Button {
+                session.launchSteamLink(for: game)
+            } label: {
+                Label("Open Steam Link", systemImage: "play.rectangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .foregroundStyle(DeckTheme.steam)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(DeckTheme.border, lineWidth: 1)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(DeckTheme.panel))
+                    )
+            }
+            .buttonStyle(.plain)
+
+            Text("Play streams from your PC with Steam Link (sideload OK). Install Steam Link free from the App Store; enable Remote Play on the PC.")
                 .font(.footnote)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,7 +148,7 @@ struct GameDetailView: View {
             Text("Play paths")
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text("1) Play locally on this iPhone — jailbreak/rooted only (local host + stub runtime in this IPA; FEX/Proton packs next).\n2) Optional remote: Steam Link.")
+            Text("1) Steam Link remote play (works now on sideload) — PC runs the game, phone is the screen.\n2) Experimental on-device local play is jailbreak-only and not full Proton yet.")
                 .font(.subheadline)
                 .foregroundStyle(DeckTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
